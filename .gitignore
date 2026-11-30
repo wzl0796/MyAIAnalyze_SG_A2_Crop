@@ -11,8 +11,15 @@
 *.o
 *.obj
 *.exe
+*.EXE
 *.pdb
 *.ilk
 
 # Generated files
 moc_*.cpp
+*.moc
+qrc_*.cpp
+ui_*.h
+Makefile
+Makefile.*
+.qmake.stash

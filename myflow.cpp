@@ -1,4 +1,4 @@
-﻿#include "myflow.h"
+#include "myflow.h"
 
 MyFlow gFlow;
 
@@ -281,4 +281,124 @@ void MyFlow::clearImage(const QString path)
         QFile file(info.absoluteFilePath());
         file.remove();
     }
+}
+
+/*!
+ * \brief 根据Json文件路径读取文件并获取多个key对应的value
+ * \param filePath Json文件路径
+ * \param keys 需要查询的key列表
+ * \param outValues 传出的key-value映射表
+ * \return 是否成功读取并解析文件
+ */
+bool MyFlow::getJsonValues(const QString &filePath, const QStringList &keys, QMap<QString, QString> &outValues)
+{
+    outValues.clear();
+
+    QFile file(filePath);
+    if (!file.exists()) {
+        printInfo(QString("[ERR]: Json file does not exist: %1").arg(filePath));
+        return false;
+    }
+
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        printInfo(QString("[ERR]: Failed to open json file: %1").arg(filePath));
+        return false;
+    }
+
+    QByteArray data = file.readAll();
+    file.close();
+
+    try {
+        json jsonObj = json::parse(data.constData());
+        if (!jsonObj.is_object()) {
+            printInfo(QString("[ERR]: Root of json is not an object: %1").arg(filePath));
+            return false;
+        }
+
+        for (const QString &key : keys) {
+            std::string stdKey = key.toStdString();
+            if (jsonObj.contains(stdKey)) {
+                const auto &val = jsonObj[stdKey];
+                if (val.is_string()) {
+                    outValues[key] = QString::fromStdString(val.get<std::string>());
+                } else {
+                    outValues[key] = QString::fromStdString(val.dump());
+                }
+            } else {
+                printInfo(QString("[WARN]: Key '%1' not found in %2").arg(key).arg(filePath));
+            }
+        }
+    } catch (const json::exception &e) {
+        printInfo(QString("[ERR]: Failed to parse json file: %1, error: %2").arg(filePath).arg(e.what()));
+        return false;
+    } catch (...) {
+        printInfo(QString("[ERR]: Unknown exception while parsing json file: %1").arg(filePath));
+        return false;
+    }
+
+    return true;
+}
+
+/*!
+ * \brief 根据Json文件路径读取文件并获取多个key对应的value（重载版本，直接返回Map）
+ * \param filePath Json文件路径
+ * \param keys 需要查询的key列表
+ * \return key-value映射表
+ */
+QMap<QString, QString> MyFlow::getJsonValues(const QString &filePath, const QStringList &keys)
+{
+    QMap<QString, QString> outValues;
+    getJsonValues(filePath, keys, outValues);
+    return outValues;
+}
+
+/*!
+ * \brief 根据Json文件路径读取文件并获取多个key对应的value（传出为json对象）
+ * \param filePath Json文件路径
+ * \param keys 需要查询的key列表
+ * \param outJson 传出的json对象
+ * \return 是否成功读取并解析文件
+ */
+bool MyFlow::getJsonValues(const QString &filePath, const QStringList &keys, json &outJson)
+{
+    outJson = json::object();
+
+    QFile file(filePath);
+    if (!file.exists()) {
+        printInfo(QString("[ERR]: Json file does not exist: %1").arg(filePath));
+        return false;
+    }
+
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        printInfo(QString("[ERR]: Failed to open json file: %1").arg(filePath));
+        return false;
+    }
+
+    QByteArray data = file.readAll();
+    file.close();
+
+    try {
+        json jsonObj = json::parse(data.constData());
+        if (!jsonObj.is_object()) {
+            printInfo(QString("[ERR]: Root of json is not an object: %1").arg(filePath));
+            return false;
+        }
+
+        for (const QString &key : keys) {
+            std::string stdKey = key.toStdString();
+            if (jsonObj.contains(stdKey)) {
+                outJson[stdKey] = jsonObj[stdKey];
+            } else {
+                printInfo(QString("[WARN]: Key '%1' not found in %2").arg(key).arg(filePath));
+            }
+        }
+    } catch (const json::exception &e) {
+        printInfo(QString("[ERR]: Failed to parse json file: %1, error: %2").arg(filePath).arg(e.what()));
+        return false;
+    } catch (...) {
+        printInfo(QString("[ERR]: Unknown exception while parsing json file: %1").arg(filePath));
+        return false;
+    }
+
+    return true;
 }

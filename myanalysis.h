@@ -203,7 +203,7 @@ private:
 
     void _handleCommand(QByteArray array);
     bool _copyModelToCnfDir(void);          /*! 拷贝模型至cnf目录 */
-    bool removeOldModelAndCnf(QString);     /*! 替换模型文件 */
+    bool removeOldModelAndCnf(QString, QString); /*! 替换模型文件 */
 
 private:
     QUdpSocket *m_socket;

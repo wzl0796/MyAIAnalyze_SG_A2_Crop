@@ -96,11 +96,23 @@ HEADERS += \
     ai_quectel/ScreenCustom/myfva2.h \
     ai_quectel/ScreenCustom/myfvb1cm.h \
     ai_quectel/AI/CustomProcess/myfv_cp.h \
-    ai_quectel/AI/DL/Classification/Classification.h
+    ai_quectel/AI/DL/Classification/Classification.h \
+    3rdparty/nlohmann/json.hpp \
+    3rdparty/nlohmann/json_fwd.hpp
+
+# nlohmann json
+INCLUDEPATH += $$PWD/3rdparty \
+               $$PWD/3rdparty/nlohmann
 
 unix {
     DEFINES += MY_SVN=$$[SVN_VERSION]
 #    DEFINES += MY_APPVER=\"\\\"$$[APP_VERSION]\\\"\"
+
+    DEFINES += MY_PRODUCT=$$[PRODUCT_TYPE]
+    if (contains(DEFINES, MY_PRODUCT=crop)) {
+        DEFINES += PRODUCT_CROP
+    }
+
 
     # define soc platform
     DEFINES += MYPLAFORM=$$[PLATFORM]

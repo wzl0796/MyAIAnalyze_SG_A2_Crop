@@ -7,6 +7,7 @@ APP_BIN=meyer.bin
 QMAKE=qmake
 APP_VER="1.00"
 APP_COUNT=32768
+PRODUCT = crop
 
 # usage
 print_usage()
@@ -72,13 +73,14 @@ case "$1" in
 esac
 
 # svn version
-MYSVN=`svn info | awk 'BEGIN{FS=": "} $1=="Revision" || $1=="�汾" {print $2}'`
+MYSVN=`svn info | awk 'BEGIN{FS=": "} $1=="Revision" || $1=="�汾" {print $2}'`
 if [ "$MYSVN" = "" ]; then
     MYSVN=10000
 fi
 $QMAKE -set SVN_VERSION $MYSVN
 $QMAKE -set PLATFORM $SOC
 $QMAKE -set APP_VERSION $APP_VER
+$QMAKE -set PRODUCT_TYPE $PRODUCT
 
 # qmake & make
 $QMAKE 
