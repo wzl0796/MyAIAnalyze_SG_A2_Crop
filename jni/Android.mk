@@ -27,7 +27,7 @@ else ifeq ($(TARGET_ARCH_ABI), armeabi-v7a)
 else
    $(error Unsupported TARGET_ARCH_ABI: '$(TARGET_ARCH_ABI)')
 endif
-QTPATH := /home/zlgmcu/Android_QtLib
+QTPATH := /opt/Android_QtLib
 AIPATH:=../ai_quectel/
 SNPE_INCLUDE_DIR :=../ai_quectel/zdl
 
@@ -54,6 +54,7 @@ LOCAL_SRC_FILES += ../build/moc/moc_master.cpp ../build/moc/moc_myanalysis.cpp .
 LOCAL_NDK_STL_VARIANT := c++_static
 LOCAL_CFLAGS := -DENABLE_GL_BUFFER -DMY_SVN=$(SVN_VERSION)
 LOCAL_C_INCLUDES +=$(AIPATH)/zdl
+LOCAL_C_INCLUDES +=../3rdparty
 LOCAL_C_INCLUDES +=../ai ../ai_bt ../ai_rk ../ai_quectel
 LOCAL_C_INCLUDES +=../ai ../ai_bt ../ai_rk ../ai_rk/opencv2 ../ai_rk/opencv2/core  ../ai_quectel
 LOCAL_C_INCLUDES +=$(QTPATH)/include

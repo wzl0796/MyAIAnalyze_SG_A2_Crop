@@ -61,7 +61,9 @@ case "$1" in
     SOC=sg
     APP_DIR=app_quectel
     #QMAKE=/home/zlgmcu/work/rk1808_linux_sdk_v1.1.7/buildroot/output/rockchip_rk1808/build/qt5base-5.12.2/bin/qmake
-    QMAKE=/opt/zlg/m1808-sdk-v1.3.1-ga_qt-5.9.4_2020.06.12/host/bin/qmake
+    TOOLCHAIN=/opt/aarch64-rockchip-linux-gnu/bin
+    PATH=$TOOLCHAIN:$PATH
+    QMAKE=/opt/Qt5.9.9-IPC3568/bin/qmake
     APP_VER="1.01"
     APP_BIN=mFV_SDXX_sg_V$APP_VER.bin
     APP_COUNT=8192

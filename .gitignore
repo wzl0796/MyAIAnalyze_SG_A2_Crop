@@ -1,7 +1,10 @@
 # Build directories
 /build/
+/build/moc/
 /debug/
 /release/
+/libs/arm64-v8a/
+/obj/
 
 # Qt Creator user settings
 *.pro.user
