@@ -14,6 +14,8 @@ RCC_DIR = build/rcc
 # depend on your compiler). Please consult the documentation of the
 # deprecated API in order to know how to port your code away from it.
 DEFINES += QT_DEPRECATED_WARNINGS
+DEFINES += PRODUCT_CROP
+message("PRODUCT_CROP: enabled")
 
 # You can also make your code fail to compile if you use deprecated APIs.
 # In order to do so, uncomment the following line.
@@ -107,12 +109,6 @@ INCLUDEPATH += $$PWD/3rdparty \
 unix {
     DEFINES += MY_SVN=$$[SVN_VERSION]
 #    DEFINES += MY_APPVER=\"\\\"$$[APP_VERSION]\\\"\"
-
-    DEFINES += MY_PRODUCT=$$[PRODUCT_TYPE]
-    if (contains(DEFINES, MY_PRODUCT=crop)) {
-        DEFINES += PRODUCT_CROP
-    }
-
 
     # define soc platform
     DEFINES += MYPLAFORM=$$[PLATFORM]

@@ -1,4 +1,4 @@
-﻿#include "myparams.h"
+#include "myparams.h"
 #include "ai_rk/lib/decrypt/include/DecryptModel.h"
 #include "myflow.h"
 #include <QDir>
@@ -109,14 +109,18 @@ MyParams::MyParams()
  */
 void MyParams::init()
 {
-  /** 遍历模型 */
-  lookupModels();
-
   /** 获取板地址 */
   nBoardAddr = getAddr() & 0x7f;
 
   /** 全局参数 */
   QSettings settings(CNF_FILE, QSettings::IniFormat);
+
+  struModeInfos.id = (short)settings.value("currentModelId", 0).toInt();
+  lookupModels(struModeInfos.id);
+  printf("%s %d: Current model ID: %d\n", __FUNCTION__, __LINE__,
+         struModeInfos.id);
+  fflush(0);
+
   nCamNum = settings.value("cam_num", 1).toInt();
   for (int i = 0; i < MAX_CAM; i++) {
     sCam[i].nPxBegin =
@@ -127,6 +131,7 @@ void MyParams::init()
         settings.value(QString("cam_ejbegin_%1").arg(i), 0).toInt();
     sCam[i].nEjEnd = settings.value(QString("cam_ejend_%1").arg(i), 59).toInt();
   }
+
   for (int n = 0; n < MAX_CAM; n++) {
     for (int i = 0; i < ARITH_MAX; i++) {
       sArith[n][i].bEn =
@@ -181,7 +186,7 @@ void MyParams::init()
   resolution = settings.value("img_resolution", IMG_PIXEL).toInt();
   pixelDepth = settings.value("pixelDepth", 3).toInt();
   rowsPerUdpPkt = settings.value("rowsPerUdpPkt", 4).toInt();
-  struModeInfos.id = (short)settings.value("currentModelId", 0).toInt();
+
   machine = settings.value("machine", SOC_MACHINE_K3).toInt();
   fAndCons = settings.value("and_cons", 0.4).toFloat();
   bRectMirror = settings.value("rect_mirror", true).toBool();
@@ -456,7 +461,7 @@ void MyParams::lookupModels(int modelIndex)
         index = MODEL_EDGEWHITE;
       } else if (curFile.contains("Lesion")) { // 大米物料下，塑料粒子模型
         index = MODEL_LESION;
-      } else if (curFile.contains("Crop")) {
+      } else if (curFile.contains("crop", Qt::CaseInsensitive)) {
         index = MoDEL_CROP;
       }
 
@@ -518,6 +523,11 @@ void MyParams::lookupModels(int modelIndex)
                strlen(curFile.toLocal8Bit().data()));
       } else if (curFile.contains("White")) {
         index = MODEL_EDGEWHITE;
+        memcpy(gParams.struModeInfos.modes[index].cnf,
+               curFile.toLocal8Bit().data(),
+               strlen(curFile.toLocal8Bit().data()));
+      } else if (curFile.contains("crop", Qt::CaseInsensitive)) {
+        index = MoDEL_CROP;
         memcpy(gParams.struModeInfos.modes[index].cnf,
                curFile.toLocal8Bit().data(),
                strlen(curFile.toLocal8Bit().data()));

@@ -867,6 +867,7 @@ public:
   bool bRectMirror;          //! 物料框镜像
   int nBoardAddr;            //! 记录RK板地址
   int nModelType;
+  int nModelIndex = 0;           //! 当前使用的模型下标序号
 
   int nGoodLabelId;
   int nBdThreshold;

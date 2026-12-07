@@ -1,5 +1,8 @@
 #!/bin/sh
 
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd) || exit 1
+cd "$SCRIPT_DIR" || exit 1
+
 # define
 SOC=nv
 APP_DIR=app
@@ -7,7 +10,6 @@ APP_BIN=meyer.bin
 QMAKE=qmake
 APP_VER="1.00"
 APP_COUNT=32768
-PRODUCT = crop
 
 # usage
 print_usage()
@@ -82,10 +84,12 @@ fi
 $QMAKE -set SVN_VERSION $MYSVN
 $QMAKE -set PLATFORM $SOC
 $QMAKE -set APP_VERSION $APP_VER
-$QMAKE -set PRODUCT_TYPE $PRODUCT
 
 # qmake & make
-$QMAKE 
+if ! "$QMAKE" "$SCRIPT_DIR/MyAIAnalyze.pro"; then
+    echo "Error: qmake failed!"
+    exit 1
+fi
 make -j4
 if [ $? -ne 0 ]; then
     echo "Error: Compile faield!"

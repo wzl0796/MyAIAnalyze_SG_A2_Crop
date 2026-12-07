@@ -180,6 +180,7 @@ void MyProcess::sltResetModel(short index)
     return;
   }
 
+#ifndef PRODUCT_CROP
   dir.setPath(strPath);
   QStringList filters;
   filters << "*.dlc" << "*.mydlc";
@@ -225,10 +226,26 @@ void MyProcess::sltResetModel(short index)
     SystemCmd(sCmd.toLatin1().data());
     process.start(gFlow.getCmd(QString("sync")));
     process.waitForFinished();
-    gParams.struModeInfos.id = index;
-    gParams.lookupModels(index);
-    _init();
   }
+#else
+  QDir cnfDir(CNF_DIR);
+  QFileInfoList oldFiles =
+      cnfDir.entryInfoList(QDir::Files | QDir::NoDotAndDotDot);
+  foreach (QFileInfo oldFile, oldFiles) {
+    const QString fileName = oldFile.fileName();
+    if (fileName == "log.txt" || fileName.startsWith("cnf")) {
+      continue;
+    }
+    if (!QFile::remove(oldFile.absoluteFilePath())) {
+      printf("%s %d: Failed to remove file: %s\n", __FUNCTION__, __LINE__,
+             oldFile.absoluteFilePath().toStdString().c_str());
+      fflush(0);
+    }
+  }
+#endif
+  gParams.struModeInfos.id = index;
+  gParams.lookupModels(index);
+  _init();
 #endif
 }
 
@@ -392,10 +409,26 @@ void MyProcess::_initQuectel()
       printf("end _initQuectel failed (cfg NULL )----\n");
       fflush(0);
     } else {
+#ifndef PRODUCT_CROP
       std::string str1 = QString("%1").arg(CNF_DIR).toLocal8Bit().constData();
+      printf("%s %d: PRODUCT_CROP=undefined, model_dir=%s\n", __FUNCTION__,
+             __LINE__, str1.c_str());
+#else
+      std::string str1 = QString("%1Model%2/")
+                             .arg(CNF_DIR)
+                             .arg(gParams.struModeInfos.id)
+                             .toLocal8Bit()
+                             .constData();
+      printf("%s %d: PRODUCT_CROP=defined, model_id=%d, model_dir=%s\n",
+             __FUNCTION__, __LINE__, gParams.struModeInfos.id, str1.c_str());
+#endif
+      fflush(0);
       std::string dlc_file = str1 + dlcStr;
       std::string cfg_file = str1 + cfgStr;
 
+      printf("%s %d: Initializing Quectel model %d\n", __FUNCTION__, __LINE__,
+             i);
+      fflush(0);
       std::cout << "dlc_file: " << dlc_file << std::endl;
       std::cout << "cfg_file: " << cfg_file << std::endl;
 
@@ -811,7 +844,7 @@ void MyProcess::_inferPaddy(int nPicId, Mat &img, Mat &infra_img)
       sAlgRet.nPaddy_Label = nLabel;
   }
 
-  sAlgRet.nArea = sAlgRetRice.nEveryRiceBestArea;   /*! 当前米粒最佳角度面积 */
+  sAlgRet.nArea = sAlgRetRice.nEveryRiceBestArea; /*! 当前米粒最佳角度面积 */
   sAlgRet.fHight = sAlgRetRice.fEveryRiceThickness; /*! 当前米粒的厚度 */
   sAlgRet.fLength = sAlgRetRice.fEveryRiceLength;   /*! 当前米粒的长度 */
   sAlgRet.fWidth = sAlgRetRice.fEveryRiceWidth;     /*! 当前米粒的宽度 */
@@ -907,7 +940,7 @@ void MyProcess::_inferCrop(int nPicId, Mat &img, Mat &infra_img)
       sAlgRet.nPaddy_Label = nLabel;
   }
 
-  sAlgRet.nArea = sAlgRetRice.nEveryRiceBestArea;   /*! 当前米粒最佳角度面积 */
+  sAlgRet.nArea = sAlgRetRice.nEveryRiceBestArea; /*! 当前米粒最佳角度面积 */
   sAlgRet.fHight = sAlgRetRice.fEveryRiceThickness; /*! 当前米粒的厚度 */
   sAlgRet.fLength = sAlgRetRice.fEveryRiceLength;   /*! 当前米粒的长度 */
   sAlgRet.fWidth = sAlgRetRice.fEveryRiceWidth;     /*! 当前米粒的宽度 */
@@ -980,7 +1013,7 @@ void MyProcess::_inferDemesticPaddy(int nPicId, Mat &img, Mat &infra_img)
         vPaddyBoxes, sAlgRetRice, sAlgRet);
   }
 
-  sAlgRet.nArea = sAlgRetRice.nEveryRiceBestArea;   /*! 当前米粒最佳角度面积 */
+  sAlgRet.nArea = sAlgRetRice.nEveryRiceBestArea; /*! 当前米粒最佳角度面积 */
   sAlgRet.fHight = sAlgRetRice.fEveryRiceThickness; /*! 当前米粒的厚度 */
   sAlgRet.fLength = sAlgRetRice.fEveryRiceLength;   /*! 当前米粒的长度 */
   sAlgRet.fWidth = sAlgRetRice.fEveryRiceWidth;     /*! 当前米粒的宽度 */
@@ -1034,7 +1067,7 @@ void MyProcess::_inferBrown(int nPicId, Mat &img, Mat &infra_img)
       sAlgRetRice.RGBMat, vBBox, fWhiteThr, fWhiteRate, fYellowThr, yellowRate,
       nBwsThr, bool_paddy, sAlgRetRice, sAlgRet);
 
-  sAlgRet.nArea = sAlgRetRice.nEveryRiceBestArea;   /*! 当前米粒最佳角度面积 */
+  sAlgRet.nArea = sAlgRetRice.nEveryRiceBestArea; /*! 当前米粒最佳角度面积 */
   sAlgRet.fHight = sAlgRetRice.fEveryRiceThickness; /*! 当前米粒的厚度 */
   sAlgRet.fLength = sAlgRetRice.fEveryRiceLength;   /*! 当前米粒的长度 */
   sAlgRet.fWidth = sAlgRetRice.fEveryRiceWidth;     /*! 当前米粒的宽度 */
@@ -1099,7 +1132,7 @@ void MyProcess::_inferMill(int nPicId, Mat &img, Mat &infra_img)
                                                    matRst, gParams.strAlgRice,
                                                    sAlgRetRice, sAlgRet);
 
-  sAlgRet.nArea = sAlgRetRice.nEveryRiceBestArea;   /*! 当前米粒最佳角度面积 */
+  sAlgRet.nArea = sAlgRetRice.nEveryRiceBestArea; /*! 当前米粒最佳角度面积 */
   sAlgRet.fHight = sAlgRetRice.fEveryRiceThickness; /*! 当前米粒的厚度 */
   sAlgRet.fLength = sAlgRetRice.fEveryRiceLength;   /*! 当前米粒的长度 */
   sAlgRet.fWidth = sAlgRetRice.fEveryRiceWidth;     /*! 当前米粒的宽度 */
@@ -1490,8 +1523,8 @@ void MyProcess::_sendRicePicData(int nPicId, structAlgRetRice &sAlgRetRice)
   json["bMixedUpRice"] = sAlgRetRice.bMixedUpRice;       /*! 互混米标志 */
   json["bStoneOtherKind"] = sAlgRetRice.bStoneOtherKind; /*! 其它垩杂标志 */
   json["bErroImg"] = sAlgRetRice.bErroImg;               /*! 异常标志 */
-  json["bPosture"] = sAlgRetRice.bPosture;               /*! 姿态异常标志 */
-  json["bHoleRice"] = sAlgRetRice.bHoleRice;             /*! 整米标志 */
+  json["bPosture"] = sAlgRetRice.bPosture;   /*! 姿态异常标志 */
+  json["bHoleRice"] = sAlgRetRice.bHoleRice; /*! 整米标志 */
   json["bImcompleteRice"] = sAlgRetRice.bImcompleteRice; /*! 米尖破损标志 */
   json["bBrannyRice"] = sAlgRetRice.bBrannyRice;         /*! 带糠米标志 */
   json["bDarkRice"] = sAlgRetRice.bDarkRice;             /*! 暗米标志 */
@@ -1503,11 +1536,11 @@ void MyProcess::_sendRicePicData(int nPicId, structAlgRetRice &sAlgRetRice)
   json["bCalWhiteDegree"] = sAlgRetRice.bCalWhiteDegree;
   //    sprintf(tmp, "%lf", sAlgRetRice.fDarkImgRate);
   //    json["fDarkImgRate"] = tmp;                          /*! 暗米占比 */
-  json["bRedRice"] = sAlgRetRice.bRedRice;                 /*! 美国大米红粒米 */
-  json["bBroRedRice"] = sAlgRetRice.bBroRedRice;           /*! 美国大米碎红米 */
-  json["bDeformedRice"] = sAlgRetRice.bDeformedRice;       /*! 畸形米，泰国加 */
+  json["bRedRice"] = sAlgRetRice.bRedRice;       /*! 美国大米红粒米 */
+  json["bBroRedRice"] = sAlgRetRice.bBroRedRice; /*! 美国大米碎红米 */
+  json["bDeformedRice"] = sAlgRetRice.bDeformedRice; /*! 畸形米，泰国加 */
   json["bBrokenBrownRice"] = sAlgRetRice.bBrokenBrownRice; /*! 碎糙米，角山加 */
-  json["bWholeBrownRice"] = sAlgRetRice.bWholeBrownRice;   /*! 整糙米，角山加 */
+  json["bWholeBrownRice"] = sAlgRetRice.bWholeBrownRice; /*! 整糙米，角山加 */
 
   sprintf(tmp, "%lf", sAlgRetRice.fRiceGray);
   json["fRiceGray"] = tmp; /*! 当前米(含碎米)白度 */
@@ -1516,7 +1549,7 @@ void MyProcess::_sendRicePicData(int nPicId, structAlgRetRice &sAlgRetRice)
   // 蒸谷米
   if (MATERIAL_THAI_PARBOILED_RICE == gParams.nMatType ||
       MATERIAL_STEAM_RICE == gParams.nMatType) {
-    json["bKaoHuRice"] = sAlgRetRice.bKaoHuRice;   // 烤糊粒（或黑粒米）
+    json["bKaoHuRice"] = sAlgRetRice.bKaoHuRice; // 烤糊粒（或黑粒米）
     json["bHeiBanRice"] = sAlgRetRice.bHeiBanRice; // 黑斑米、黑点米
     json["bHeiDianRice"] = sAlgRetRice.bHeiDianRice;
     json["bZongRice"] = sAlgRetRice.bZongRice;             // 红粒米
@@ -1545,15 +1578,15 @@ void MyProcess::_sendRicePicData(int nPicId, structAlgRetRice &sAlgRetRice)
     json["fDamageRiceProb"] = tmp; // 不完善得分
     //    json["nHeiDianRiceArea"] = sAlgRetRice.nHeiDianRiceArea;
   } else {
-    json["bTransparnet"] = sAlgRetRice.bTransparnet;         /*! 透明米标志 */
-    json["bLineRice"] = sAlgRetRice.bLineRice;               /*! 留皮米标志 */
-    json["bLesionRice"] = sAlgRetRice.bLesionRice;           /*! 病斑米标志 */
-    json["bEmbroyRice"] = sAlgRetRice.bEmbroyRice;           /*! 留胚米标志 */
-    json["bYellowRice"] = sAlgRetRice.bYellowRice;           /*! 深黄粒米标志 */
+    json["bTransparnet"] = sAlgRetRice.bTransparnet; /*! 透明米标志 */
+    json["bLineRice"] = sAlgRetRice.bLineRice;       /*! 留皮米标志 */
+    json["bLesionRice"] = sAlgRetRice.bLesionRice;   /*! 病斑米标志 */
+    json["bEmbroyRice"] = sAlgRetRice.bEmbroyRice;   /*! 留胚米标志 */
+    json["bYellowRice"] = sAlgRetRice.bYellowRice;   /*! 深黄粒米标志 */
     json["bLightYellowRice"] = sAlgRetRice.bLightYellowRice; /*! 浅黄粒米标志 */
     json["bWhiteRice"] = sAlgRetRice.bWhiteRice;             /*! 白米标志 */
-    json["bRedLineRice"] = sAlgRetRice.bRedLineRice;         /*! 红背线标志 */
-    json["bOtherLineRice"] = sAlgRetRice.bOtherLineRice;     /*! 其它背线标志 */
+    json["bRedLineRice"] = sAlgRetRice.bRedLineRice;     /*! 红背线标志 */
+    json["bOtherLineRice"] = sAlgRetRice.bOtherLineRice; /*! 其它背线标志 */
     json["bWhitePlastic"] = sAlgRetRice.bWhitePlastic; /*! 白塑料粒子标志 */
     json["bTransPlastic"] = sAlgRetRice.bTransPlastic; /*! 透明塑料粒子标志 */
 

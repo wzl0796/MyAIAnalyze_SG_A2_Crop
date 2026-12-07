@@ -52,7 +52,7 @@ LOCAL_SRC_FILES += $(AIPATH)/ScreenCustom/chaguo.cpp $(AIPATH)/ScreenCustom/Scre
 LOCAL_SRC_FILES += ../build/moc/moc_master.cpp ../build/moc/moc_myanalysis.cpp ../build/moc/moc_mybuffer.cpp ../build/moc/moc_myoperate.cpp ../build/moc/moc_myprocess.cpp ../build/moc/moc_myudpthread.cpp ../build/moc/moc_myusbthread.cpp ../build/moc/moc_mythread.cpp
 
 LOCAL_NDK_STL_VARIANT := c++_static
-LOCAL_CFLAGS := -DENABLE_GL_BUFFER -DMY_SVN=$(SVN_VERSION)
+LOCAL_CFLAGS := -DENABLE_GL_BUFFER -DMY_SVN=$(SVN_VERSION) -DPRODUCT_CROP
 LOCAL_C_INCLUDES +=$(AIPATH)/zdl
 LOCAL_C_INCLUDES +=../3rdparty
 LOCAL_C_INCLUDES +=../ai ../ai_bt ../ai_rk ../ai_quectel

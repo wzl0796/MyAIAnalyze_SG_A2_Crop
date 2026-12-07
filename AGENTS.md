@@ -90,7 +90,7 @@
 ### 5.1 常用编译宏
 - **平台宏**：`QUECTEL`（当前在 `myparams.h` 中默认定义）、`NVIDIA`、`BITMAIN`、`ROCKCHIP`
 - **通信方式**：`USB_TRANSFER`（当前默认开启），未定义时回退 `UDP_TRANSFER`
-- **业务开关**：`PRODUCT_CROP`（杂粮需求宏，在 `MyAIAnalyze.pro` 中通过 `DEFINES += PRODUCT_CROP` 定义）
+- **业务开关**：`PRODUCT_CROP`（杂粮需求宏，在 `MyAIAnalyze.pro` 中通过 `DEFINES += PRODUCT_CROP` 定义，**且 SG560D Android NDK 编译必须在 `jni/Android.mk` 的 `LOCAL_CFLAGS` 中添加 `-DPRODUCT_CROP`**）
 
 ### 5.2 运行时路径（`QUECTEL` 平台）
 - 根目录 `HOME`：`/data/`

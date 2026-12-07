@@ -1,6 +1,7 @@
 ﻿#include "myanalysis.h"
 #include "ai_rk/lib/decrypt/include/DecryptModel.h"
 
+#include "myparams.h"
 #include "sched.h"
 #include <sys/syscall.h>
 #include <unistd.h>
@@ -215,7 +216,8 @@ void MyAnalysis::_handleCommand(QByteArray array)
           nCmd == CMD_MACHINE || nCmd == CMD_LABEL_AND_OR ||
           nCmd == CMD_LABEL_AND_OR2 || nCmd == CMD_BACKGROUND ||
           nCmd == CMD_LABEL_RESIZE_RATIO || nCmd == CMD_LABEL_RESIZE_RATIO2 ||
-          nCmd == CMD_LABEL_FGPA || nCmd == CMD_COMBINE_ARITH) {
+          nCmd == CMD_LABEL_FGPA || nCmd == CMD_COMBINE_ARITH ||
+          nCmd == CMD_MODEL_MODE) {
         gParams.save();
       }
     }
@@ -582,7 +584,11 @@ void MyAnalysis::_analysisSystemTime(QByteArray array)
 void MyAnalysis::_analysisModelMode(QByteArray array)
 {
   short index = array[PKT_CMD_DATA_1] & 0xff;
+  gParams.struModeInfos.id = index;
   emit sigModelMode(index);
+  printf("%s %d:   index=%d   gParams.struModeInfos.id=%d\n", __FUNCTION__,
+         __LINE__, index, gParams.struModeInfos.id);
+  fflush(0);
 }
 
 void MyAnalysis::_analysisModelInfo(QByteArray array)
@@ -866,6 +872,9 @@ void MyAnalysis::_analysisUpgradeType(QByteArray array)
       //! 模型索引
       short nIndex = array[PKT_CMD_DATA_2];
 
+      printf("%s %d: UPGRADE_MODEL index:%d\n", __FUNCTION__, __LINE__, nIndex);
+      fflush(0);
+
       QDir dir(QString("%1Model%2/").arg(CNF_DIR).arg(nIndex));
       if (!dir.exists()) {
         if (!QDir().mkpath(QString("%1Model%2/").arg(CNF_DIR).arg(nIndex))) {
@@ -931,34 +940,55 @@ void MyAnalysis::_analysisUpgradeType(QByteArray array)
         modelSourcePath = modelDirs.first();
       }
 
-      //! 删除旧模型和配置文件
-      QStringList pathList;
-      pathList << QString("%1Model%2/").arg(CNF_DIR).arg(nIndex)
-               << QString("%1").arg(CNF_DIR);
-      bool bUpgradeSuccess = true;
-      foreach (QString strPath, pathList) {
-        if (!removeOldModelAndCnf(strPath, modelSourcePath)) {
-          bUpgradeSuccess = false;
-          break;
-        }
-        //! 将解压目录中的模型文件拷贝至目标目录
-        QDir sourceDir(modelSourcePath);
-        QFileInfoList sourceFiles =
-            sourceDir.entryInfoList(QDir::Files | QDir::NoDotAndDotDot);
-        foreach (QFileInfo sourceFile, sourceFiles) {
-          QString destination = QDir(strPath).filePath(sourceFile.fileName());
-          if (QFile::exists(destination) && !QFile::remove(destination)) {
+      //! 1.
+      //! 先清理目标目录：删除/data/cnf/下的文件(保留文件夹)，清空/data/cnf/Modelx/下的所有内容
+      const QString modelPath = QString("%1Model%2/").arg(CNF_DIR).arg(nIndex);
+      const QString cnfPath = QString("%1").arg(CNF_DIR);
+
+      QDir sourceDir(modelSourcePath);
+      QFileInfoList sourceFiles =
+          sourceDir.entryInfoList(QDir::Files | QDir::NoDotAndDotDot);
+
+      bool bUpgradeSuccess = !sourceFiles.isEmpty();
+      if (bUpgradeSuccess) {
+        //! /data/cnf 目录下的文件全部删除，文件夹保留
+        QDir cnfDir(cnfPath);
+        QFileInfoList oldFiles =
+            cnfDir.entryInfoList(QDir::Files | QDir::NoDotAndDotDot);
+        foreach (QFileInfo oldFile, oldFiles) {
+          const QString fileName = oldFile.fileName();
+          if (fileName == "log.txt" || fileName.startsWith("cnf")) {
+            continue;
+          }
+          if (!QFile::remove(oldFile.absoluteFilePath())) {
             bUpgradeSuccess = false;
             break;
           }
+        }
+      }
+
+      QDir modelDir(modelPath);
+      if (bUpgradeSuccess) {
+        //! /data/cnf/Modelx 目录下的所有内容（文件及子目录）全部删除
+        if (modelDir.exists() && !modelDir.removeRecursively()) {
+          bUpgradeSuccess = false;
+        } else if (!QDir().mkpath(modelPath)) {
+          bUpgradeSuccess = false;
+        }
+      }
+
+      if (bUpgradeSuccess) {
+        //! 2. 仅将解压目录中的所有文件拷贝至 /data/cnf/Modelx/
+        foreach (QFileInfo sourceFile, sourceFiles) {
+          QString destination = modelDir.filePath(sourceFile.fileName());
           if (!QFile::copy(sourceFile.absoluteFilePath(), destination)) {
             bUpgradeSuccess = false;
             break;
           }
         }
-        if (!bUpgradeSuccess) {
-          break;
-        }
+      }
+
+      if (bUpgradeSuccess) {
         process.start(gFlow.getCmd(QString("sync")));
         process.waitForFinished();
       }
@@ -988,8 +1018,8 @@ bool MyAnalysis::removeOldModelAndCnf(QString sPath, QString sSourcePath)
   } else {
     QStringList keyWordList, searchList;
     searchList << "HYSBro" << "HYSSeg" << "ZGM" << "MillBro" << "MillSeg"
-               << "Paddy" << "Brown" << "Variety"
-               << "mFV_A2-Dark" << "HYSWhiteSeg";
+               << "Paddy" << "Brown" << "Variety" << "mFV_A2-Dark"
+               << "HYSWhiteSeg";
 
     //! 寻找要替换的模型文件
     foreach (QFileInfo info, list) {
@@ -1370,7 +1400,7 @@ void MyAnalysis::_analysisUploadImage(QByteArray array)
   static int nRemainder;
   QFile file(IMG_FILE);
   if ((int)array[PKT_CMD_DATA_1] == 0) { //!
-    if (file.size() > GBYTES) {          //! 定义最大支持导出文件大小
+    if (file.size() > GBYTES) { //! 定义最大支持导出文件大小
       data = _getByteArray(PKT_SIZE_UPLOAD_IMAGE);
       data[0] = 0xFF;
       data[1] = 0xFF;
