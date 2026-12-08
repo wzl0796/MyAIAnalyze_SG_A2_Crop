@@ -646,8 +646,24 @@ void MyAnalysis::_analysisModelLabels(QByteArray array)
     QByteArray data = file.readAll();
     file.close();
 
+    //! 兼容 meyer 加密格式的 config.json（与 MyUtils::read_encrypted_file 一致）
+    if (data.size() >= 10 && data.startsWith("meyer") && data.endsWith("meyer")) {
+      QByteArray decrypted;
+      const int contentLen = data.size() - 10;
+      decrypted.resize(contentLen);
+      static const unsigned char arr_key[6] = {0xA2, 0xB2, 0x12, 0x24, 0x33, 0x66};
+      for (int i = 0; i < contentLen; ++i) {
+        unsigned char ch = static_cast<unsigned char>(data.at(i + 5));
+        for (int j = 0; j < 6; ++j) {
+          ch ^= arr_key[j];
+        }
+        decrypted[i] = static_cast<char>(ch);
+      }
+      data = decrypted;
+    }
+
     try {
-      json config = json::parse(data.constData());
+      json config = json::parse(data.constData(), data.constData() + data.size());
       if (!config.is_object() || !config.contains("labels") ||
           !config["labels"].is_object()) {
         printf("invalid labels in config.json: %s\n",
