@@ -1,6 +1,7 @@
 ﻿#include "myprocess.h"
 
 #include "3rdparty/qjson/qjson.h"
+#include "myparams.h"
 #include "sched.h"
 #include <QProcess>
 #include <pthread.h>
@@ -342,6 +343,11 @@ void MyProcess::sltResetThreshold()
     m_quectel[MODEL_FL]->setFpgaNClasses(ARITH_MAX); // 设置FPGA类别数
     m_quectel[MODEL_FL]->setFpgaBdPointsThr(20);     // 设置坏点数
   }
+
+  if (gParams.sModelType.contains("Det")) {//! 添加优先级的接口函数
+
+  }
+
 }
 
 /*!
@@ -387,7 +393,9 @@ void MyProcess::_initQuectel()
   gParams.nModelWidth = 0;
   for (int i = 0; i < MODEL_SUM; i++)
     gParams.nModelOutputType[i] = MODEL_OUT_BOX;
-  gParams.sModelType = "Det";
+  if (gParams.sModelType.isEmpty()) {
+    gParams.sModelType = "Det";
+  }
 
   //! 加载分类、分隔dlc模型及config.txt文件
   for (int i = 0; i < MODEL_SUM; i++) {
@@ -872,16 +880,6 @@ void MyProcess::_inferCrop(int nPicId, Mat &img, Mat &infra_img)
                                           gParams.strAlgRice, sAlgRetRice);
 
   //! 分类
-#if 0
-    m_quectel[MoDEL_CROP]->prepareImgData(sAlgRetRice.singleMat);
-    m_quectel[MoDEL_CROP]->doInference();
-    
-    if(gParams.nModelOutputType[MoDEL_CROP] ==  MODEL_OUT_BOX)
-        m_quectel[MoDEL_CROP]->requestBoxResults(vBBox);
-    else
-        m_quectel[MoDEL_CROP]->requestMatResults();
-#else
-  //! 稻谷通过检测
   std::vector<BBox> vBBox;
   std::vector<BBox> DetBBox;
   m_quectel[MoDEL_CROP]->prepareImgData(sAlgRetRice.RGBMat);
@@ -891,55 +889,30 @@ void MyProcess::_inferCrop(int nPicId, Mat &img, Mat &infra_img)
     m_quectel[MoDEL_CROP]->requestBoxResults(DetBBox);
   else
     m_quectel[MoDEL_CROP]->requestMatResults();
-#endif
 
-  m_quectel[MoDEL_CROP]->filterForMyfvA2PaddyClsResult(
-      sAlgRetRice.RGBMat, vBBox, DetBBox, sAlgRetRice, gParams.strAlgBrown,
-      sAlgRet);
+  // m_quectel[MoDEL_CROP]->filterForMyfvA2PaddyClsResult(
+  //     sAlgRetRice.RGBMat, vBBox, DetBBox, sAlgRetRice, gParams.strAlgBrown,
+  //     sAlgRet);
+  //! A2分类后处理，塑料粒子：0-白，1-透明
 
-  if (sAlgRet.PureVarity ||
-      (gParams.sPaddyArith.LightGreen && sAlgRet.LightGreenPaddy) ||
-      (gParams.sPaddyArith.DeepGreen && sAlgRet.DeepGreenPaddy) ||
-      (gParams.sPaddyArith.Mutant && sAlgRet.MutantContant)) {
-    //! 稻谷品种分类
-    std::vector<BBox> vPaddyBoxes;
-
-    if (VARIETY_MODEL_NNN == m_nVarietyModel)
-      m_quectel[MODEL_DG_VARIETY]->prepareImgData(sAlgRetRice.InfraMat);
-    else
-      m_quectel[MODEL_DG_VARIETY]->prepareImgData(sAlgRetRice.RGNMat);
-
-    m_quectel[MODEL_DG_VARIETY]->doInference();
-
-    if (gParams.nModelOutputType[MODEL_DG_VARIETY] == MODEL_OUT_BOX)
-      m_quectel[MODEL_DG_VARIETY]->requestBoxResults(vPaddyBoxes);
-    else
-      m_quectel[MODEL_DG_VARIETY]->requestMatResults();
-
-    //! 稻谷分类后处理
-    m_quectel[MODEL_DG_VARIETY]->filterForMyfvA2PaddyVarityResult(
-        vPaddyBoxes, sAlgRetRice, sAlgRet);
-
-    //! 根据界面稻谷品种使能信息重新查找得分最大的品种索引
-    float fprob = 0.0;
-    int nLabel = -1;
-    for (std::size_t i = 0;
-         i < vPaddyBoxes.size() && i < gParams.sPaddyArith.vPaddyEn.size();
-         ++i) {
-      BBox box = vPaddyBoxes[i];
-      if (nLabel == -1 && gParams.sPaddyArith.vPaddyEn[i]) {
-        fprob = box.prob;
-        nLabel = box.label;
-      }
-      if (fprob < box.prob && gParams.sPaddyArith.vPaddyEn[i]) {
-        fprob = box.prob;
-        nLabel = box.label;
-      }
+  int label = -1;
+  if (gParams.sModelType.contains("Cls",
+                                  Qt::CaseSensitivity::CaseInsensitive)) {
+    label = m_quectel[MoDEL_CROP]->filterForMfvA3GetGenericClsResult(DetBBox);
+  } else if (gParams.sModelType.contains(
+                 "Det", Qt::CaseSensitivity::CaseInsensitive)) {
+    QVector<float> nSens;
+    QVector<int> nPropority;
+    for(int i=0;i<ARITH_MAX;i++){
+      nSens.push_back(gParams.sArith[0][i].fCons);
+      nPropority.push_back(gParams.sArith[0][i].nPriority);
     }
-    if (nLabel != -1)
-      sAlgRet.nPaddy_Label = nLabel;
+    label = m_quectel[MoDEL_CROP]->filterForMfvA3GetGenericDetResult(DetBBox);
   }
 
+  //! 检测
+
+  sAlgRet.nLabel = label;
   sAlgRet.nArea = sAlgRetRice.nEveryRiceBestArea; /*! 当前米粒最佳角度面积 */
   sAlgRet.fHight = sAlgRetRice.fEveryRiceThickness; /*! 当前米粒的厚度 */
   sAlgRet.fLength = sAlgRetRice.fEveryRiceLength;   /*! 当前米粒的长度 */

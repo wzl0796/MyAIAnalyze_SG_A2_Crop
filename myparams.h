@@ -1,4 +1,4 @@
-﻿#ifndef MYPARAMS_H
+#ifndef MYPARAMS_H
 #define MYPARAMS_H
 
 #include <QCoreApplication>
@@ -319,6 +319,7 @@ struct struArith {
   float fResizeRatioW; //! 宽度缩放比例
   float fResizeRatioH; //! 高度缩放比例
   int nFpgaDataBit;
+  int nPriority;       //! 优先级
 };
 
 enum {
@@ -911,6 +912,7 @@ public:
   int nModelWidth;
   int nModelOutputType[MODEL_SUM]; //! 模型输出类型（0:cv_Mat, 1:Bbox）
   QString sModelType;
+  QString sModelLabels; //! 当前模型标签信息（中文/英文 空格分隔）
   bool bFPGAEn; //! need FPGA arith result
   uint nBdCurRowId;
   bool bBdDataReady;

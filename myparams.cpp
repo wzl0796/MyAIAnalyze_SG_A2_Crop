@@ -87,6 +87,7 @@ MyParams::MyParams()
   for (int i = 0; i < MODEL_SUM; i++)
     nModelOutputType[i] = MODEL_OUT_BOX;
   sModelType = "Det";
+  sModelLabels.clear();
   bFPGAEn = false;
   nBdCurRowId = 1;
   bBdDataReady = false;
@@ -152,6 +153,9 @@ void MyParams::init()
               .toFloat();
       sArith[n][i].nFpgaDataBit =
           settings.value(QString("arith_%1_%2_fpga_bit").arg(n).arg(i), -1)
+              .toInt();
+      sArith[n][i].nPriority =
+          settings.value(QString("arith_%1_%2_priority").arg(n).arg(i), 0)
               .toInt();
     }
   }
@@ -278,6 +282,8 @@ void MyParams::save()
           sArith[n][i].fResizeRatioH);
       settings.setValue(QString("arith_%1_%2_fpga_bit").arg(n).arg(i),
                         sArith[n][i].nFpgaDataBit);
+      settings.setValue(QString("arith_%1_%2_priority").arg(n).arg(i),
+                        sArith[n][i].nPriority);
     }
   }
 
@@ -396,6 +402,8 @@ void MyParams::clearModels()
     memcpy(gParams.struModeInfos.modes[i].cfg, cfg, sizeof(cfg));
     memcpy(gParams.struModeInfos.modes[i].cnf, cnf, sizeof(cnf));
   }
+  sModelLabels.clear();
+  sModelType.clear();
   return;
 }
 
@@ -407,8 +415,7 @@ void MyParams::lookupModels(int modelIndex)
   clearModels();
 
   QStringList pathList;
-  pathList << QString("%1").arg(CNF_DIR)
-           << QString("%1Model%2").arg(CNF_DIR).arg(modelIndex);
+  pathList << QString("%1Model%2").arg(CNF_DIR).arg(modelIndex);
   foreach (QString strPath, pathList) {
     QDir dir;
     if (!QDir(strPath).exists()) {
@@ -533,6 +540,15 @@ void MyParams::lookupModels(int modelIndex)
                strlen(curFile.toLocal8Bit().data()));
       }
     }
+
+       //! 优先解析 config.json 读取模型标签和模型类别，不存在时再回退读取 labels 和 *.txt
+    if (gFlow.loadModelMetaFromDir(strPath, sModelLabels, sModelType)) {
+      qDebug("model meta loaded from %s: sModelType=%s, sModelLabels=%s",
+             strPath.toLocal8Bit().constData(),
+             sModelType.toLocal8Bit().constData(),
+             sModelLabels.toLocal8Bit().constData());
+    }
+    
     break;
   }
 }

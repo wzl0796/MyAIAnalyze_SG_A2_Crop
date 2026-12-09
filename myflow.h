@@ -51,6 +51,10 @@ public:
   QMap<QString, QString> getJsonValues(const QString &filePath, const QStringList &keys);
   /*! 读取Json文件并获取多个key对应的value（输出为json对象） */
   bool getJsonValues(const QString &filePath, const QStringList &keys, json &outJson);
+  /*! 解密 meyer 加密格式数据（明文数据原样保持不变） */
+  void decryptMeyerData(QByteArray &data);
+  /*! 从模型目录读取标签与模型类别（优先解析 config.json，不存在时回退读取 labels 和 *.txt） */
+  bool loadModelMetaFromDir(const QString &dirPath, QString &outLabels, QString &outModelType);
 
 private:
   QString m_strLog;

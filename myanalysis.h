@@ -44,6 +44,7 @@
 #define CMD_ADV_PARAMS2         0x4115
 #define CMD_UPGRADE_TYPE        0x4116
 #define CMD_MODEL_DEL           0x4119           //! 模型删除(稻谷)
+#define CMD_LAB_PROPORITY       0x4150           //! 标签优先级
 
 #define CMD_UPGRADE_FILE_INFO   0x4118
 #define CMD_SET_IP              0x4120
@@ -190,6 +191,7 @@ private:
     void _analysisDemesticPaddyArithData(QByteArray array);/*! 国内稻谷算法参数 */
     void _analysisDemesticPaddyArithData2(QByteArray array);/*! 国内稻谷算法参数 */
     void _analysisSimState(QByteArray array);         /*! 解析仿真状态 */
+    void _analysisLabPropority(QByteArray array);  /*! 解析标签优先级*/
 
     void _printPacket(QByteArray pkt);      /*! 打印数据包 */
     QByteArray _getByteArray(int nSize);    /*! 获取空的字符数组 */

@@ -207,6 +207,8 @@ void MyAnalysis::_handleCommand(QByteArray array)
       _analysisLabelImgSaveEn(array);
     } else if (nCmd == CMD_SIM_STATE) {
       _analysisSimState(array);
+    } else if(nCmd == CMD_LAB_PROPORITY){
+      _analysisLabPropority(int array);
     }
 
     if (m_nOnOff == OFF) {
@@ -217,7 +219,7 @@ void MyAnalysis::_handleCommand(QByteArray array)
           nCmd == CMD_LABEL_AND_OR2 || nCmd == CMD_BACKGROUND ||
           nCmd == CMD_LABEL_RESIZE_RATIO || nCmd == CMD_LABEL_RESIZE_RATIO2 ||
           nCmd == CMD_LABEL_FGPA || nCmd == CMD_COMBINE_ARITH ||
-          nCmd == CMD_MODEL_MODE) {
+          nCmd == CMD_MODEL_MODE || nCmd == CMD_LAB_PROPORITY) {
         gParams.save();
       }
     }
@@ -330,6 +332,19 @@ void MyAnalysis::_analysisArithParamsLast(QByteArray array)
         (uchar)array[PKT_CMD_DATA_1 + nBias * 2] > 0 ? true : false;
     gParams.sArith[camId][i].fCons =
         (float)array[PKT_CMD_DATA_2 + nBias * 2] / 100.0;
+  }
+  emit sigResetThreshold();
+}
+
+/*!
+ * \brief 解析标签优先级
+ * \param array
+ */
+void MyAnalysis::_analysisLabPropority(QByteArray array)
+{
+  int camId = (uchar)array[39];
+  for (int i = 0; i < ARITH_MAX; i++) {
+    gParams.sArith[camId][i].nPriority = (int)array[PKT_CMD_DATA_1+i] ;
   }
   emit sigResetThreshold();
 }
@@ -630,97 +645,21 @@ void MyAnalysis::_analysisModelLabels(QByteArray array)
            << QString("%1Model%2/").arg(CNF_DIR).arg(index);
 
 #ifdef PRODUCT_CROP
-  foreach (QString strPath, pathList) {
-    QString fileName = QString("%1config.json").arg(strPath);
-    QFile file(fileName);
-    if (!file.exists()) {
-      continue;
-    }
-    if (!file.open(QIODevice::ReadOnly)) {
-      printf("fail to open config.json: %s\n",
-             fileName.toLocal8Bit().constData());
-      fflush(0);
-      return;
-    }
-
-    QByteArray data = file.readAll();
-    file.close();
-
-    //! 兼容 meyer 加密格式的 config.json（与 MyUtils::read_encrypted_file 一致）
-    if (data.size() >= 10 && data.startsWith("meyer") && data.endsWith("meyer")) {
-      QByteArray decrypted;
-      const int contentLen = data.size() - 10;
-      decrypted.resize(contentLen);
-      static const unsigned char arr_key[6] = {0xA2, 0xB2, 0x12, 0x24, 0x33, 0x66};
-      for (int i = 0; i < contentLen; ++i) {
-        unsigned char ch = static_cast<unsigned char>(data.at(i + 5));
-        for (int j = 0; j < 6; ++j) {
-          ch ^= arr_key[j];
-        }
-        decrypted[i] = static_cast<char>(ch);
-      }
-      data = decrypted;
-    }
-
-    try {
-      json config = json::parse(data.constData(), data.constData() + data.size());
-      if (!config.is_object() || !config.contains("labels") ||
-          !config["labels"].is_object()) {
-        printf("invalid labels in config.json: %s\n",
-               fileName.toLocal8Bit().constData());
-        fflush(0);
-        return;
-      }
-
-      QMap<int, QString> orderedLabels;
-      const json &labelObject = config["labels"];
-      for (json::const_iterator it = labelObject.begin();
-           it != labelObject.end(); ++it) {
-        bool indexOk = false;
-        int labelIndex = QString::fromStdString(it.key()).toInt(&indexOk);
-        if (!indexOk || labelIndex < 0 || !it.value().is_object() ||
-            !it.value().contains("chs") || !it.value()["chs"].is_string() ||
-            !it.value().contains("eng") || !it.value()["eng"].is_string() ||
-            orderedLabels.contains(labelIndex)) {
-          printf("invalid label entry in config.json: %s\n",
-                 fileName.toLocal8Bit().constData());
-          fflush(0);
-          return;
-        }
-        orderedLabels.insert(
-            labelIndex,
-            QString::fromStdString(it.value()["chs"].get<std::string>()) + "/" +
-                QString::fromStdString(it.value()["eng"].get<std::string>()));
-      }
-
-      QStringList labels;
-      for (QMap<int, QString>::const_iterator it = orderedLabels.begin();
-           it != orderedLabels.end(); ++it) {
-        labels.append(it.value());
-      }
-      _writeData(CMD_MODEL_LABELS, labels.join(" ").toLocal8Bit());
-      return;
-    } catch (const json::exception &e) {
-      printf("fail to parse config.json: %s\n", e.what());
-      fflush(0);
-      return;
-    }
+  //! 若查询当前已加载模型且缓存非空，直接发送缓存的标签
+  if (index == gParams.struModeInfos.id && !gParams.sModelLabels.isEmpty()) {
+    _writeData(CMD_MODEL_LABELS, gParams.sModelLabels.toLocal8Bit());
+    return;
   }
 
+  //! 否则按目录顺序通过公共接口读取（优先 config.json，不存在时回退 labels）
   foreach (QString strPath, pathList) {
-    QString fileName = QString("%1labels").arg(strPath);
-    QFile file(fileName);
-    if (!file.exists() || !file.open(QIODevice::ReadOnly)) {
-      printf("fail to read labels!\n");
-      fflush(0);
-      continue;
+    QString strLabels;
+    QString strModelType;
+    if (gFlow.loadModelMetaFromDir(strPath, strLabels, strModelType) &&
+        !strLabels.isEmpty()) {
+      _writeData(CMD_MODEL_LABELS, strLabels.toLocal8Bit());
+      return;
     }
-
-    QTextStream in(&file);
-    QString str = in.readAll().trimmed();
-    file.close();
-    _writeData(CMD_MODEL_LABELS, str.toLocal8Bit());
-    return;
   }
 #else
   foreach (QString strPath, pathList) {
