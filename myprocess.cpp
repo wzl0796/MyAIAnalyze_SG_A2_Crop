@@ -907,7 +907,7 @@ void MyProcess::_inferCrop(int nPicId, Mat &img, Mat &infra_img)
       nSens.push_back(gParams.sArith[0][i].fCons);
       nPropority.push_back(gParams.sArith[0][i].nPriority);
     }
-    label = m_quectel[MoDEL_CROP]->filterForMfvA3GetGenericDetResult(DetBBox);
+    // label = m_quectel[MoDEL_CROP]->filterForMfvA3GetGenericDetResult(DetBBox);
   }
 
   //! 检测

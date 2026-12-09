@@ -208,7 +208,7 @@ void MyAnalysis::_handleCommand(QByteArray array)
     } else if (nCmd == CMD_SIM_STATE) {
       _analysisSimState(array);
     } else if(nCmd == CMD_LAB_PROPORITY){
-      _analysisLabPropority(int array);
+      _analysisLabPropority(array);
     }
 
     if (m_nOnOff == OFF) {
