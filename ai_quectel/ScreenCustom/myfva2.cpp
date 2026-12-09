@@ -33,7 +33,6 @@ int ScreenCustom::MyfvA2::getGenericClsResult(std::vector<BBox> &vecBoxes){
     //分类结果，根据labels文件读取，取得分最高的类别
     const BBox* pBest = getMaxScoreBox(vecBoxes);
     int intLabel = pBest ? pBest->label : -1;
-    printf("varity: %d\n", intLabel);
 
     return intLabel;
 }
@@ -100,7 +99,6 @@ void ScreenCustom::MyfvA2::getDomesticPaddyClsResult(const cv::Mat& paddyImage, 
     std::vector<int> output_labels;
     //enum_classify = _MyDomesticPaddyLabelPriority(detect_outputs, int_col, fPaddyThr, single_detect_outputs, mylabelsprob);
     enum_classify = _MyDomesticPaddyLabelPriority(detect_outputs, int_col, fPaddyThr, single_detect_outputs, mylabelsprob, output_labels);
-    printf("enum_classify: %d\n", enum_classify);
 
     // 绿度分数直接由原图像素计算，不使用 YOLO BBox.prob。
     _AdjustDeepGreenAndPureVarityByColorThreshold(
@@ -220,7 +218,6 @@ void ScreenCustom::MyfvA2::getPaddyClsResult(const cv::Mat& paddyImage, std::vec
     std::vector<BBox> single_detect_outputs;
     double mylabelsprob[14] = { 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
     enum_classify = _MyPaddyLabelPriority(detect_outputs, int_col, fPaddyThr, single_detect_outputs, mylabelsprob);
-    printf("enum_classify: %d\n", enum_classify);
 
     // 绿度分数直接由原图像素计算，不使用 YOLO BBox.prob。
     sAlgRet.fGreenNess = 0.0;
@@ -330,7 +327,6 @@ void ScreenCustom::MyfvA2::getPaddyVarityResult(std::vector<BBox> &vecBoxes, str
     int int_paddy = pBest ? pBest->label : -1;
     sAlgRet.nPaddy_Label = int_paddy;
 
-    printf("paddy_varity: %d\n", int_paddy);
 }
 
 /*******************************************************
@@ -718,7 +714,6 @@ void ScreenCustom::MyfvA2::getClsResult(std::vector<BBox> &vecBoxes, struArithRi
 
     const BBox* pBest = getMaxScoreBox(vecBoxes);
     int enum_classify = pBest ? pBest->label : -1;
-    printf("enum_classify: %d\n", enum_classify);
 
     //! 类别判断
     switch ((RiceClassify)enum_classify) {
@@ -1125,27 +1120,21 @@ void ScreenCustom::MyfvA2::getSegResultMat(cv::Mat& ori_img, cv::Mat& infra_img,
         //! 预测为背线米
         if (sAlgRetRice.nLineArea > 0)
         {
-            printf("BXReg\n");
             sAlgRetRice.bLineRice = _MyPredictRegBackLine(ori_img, mat_line_img, mat_out_line_img, int_row, int_col, fRedLineThr, sAlgRetRice);
         }
         //! 预测为留胚米
         if (sAlgRetRice.nEmbroyArea > 0)
         {
-            printf("LPReg\n");
             sAlgRetRice.bEmbroyRice = _MyPredictRegEmbroy(ori_img, mat_embroy_img, int_row, int_col, sAlgRetRice);
         }
         //! 预测为病斑米
         if (sAlgRetRice.nLesionArea > 0)
         {
-            printf("BBReg\n");
             sAlgRetRice.bLesionRice = _MyPredictRegLesion(ori_img, mat_lesion_img, sAlgRetRice.mat_line_dst_img, int_row, int_col, sAlgRetRice);
         }
 
-        cout<<"whitereae1 = "<<sAlgRetRice.nWhiteArea<<endl;
-
         //! 预测为白米(姿态异常不识别白)
         if (sAlgRetRice.nWhiteArea > 0){
-            printf("BReg\n");
             sAlgRetRice.bWhiteRice = _MyPredictRegWhite(sAlgRetRice.InfraMat, sAlgRetRice.bwMat, mat_white_img, int_row, int_col, sAlgRetRice.best_angle, sAlgRetRice);
             if (sAlgRetRice.bWhiteRice && sAlgRetRice.bPosture && sAlgRetRice.fWhiteRate < fwhite_rate && !sAlgRetRice.bBrokenRice){
                 sAlgRetRice.bPstWhit = true;
@@ -1764,7 +1753,6 @@ bool ScreenCustom::MyfvA2::_MyPredictRegEmbroy(Mat &mat_rgb_img, Mat &mat_dst_im
 bool ScreenCustom::MyfvA2::_MyPredictRegLesion(Mat &mat_rgb_img, Mat &mat_dst_img, Mat mat_dst_line_img, int int_row, int int_col, structAlgRetRice &sAlgRetRice)
 {
 
-    printf("lesion1\n");
     //初始化
     bool flag = false;      //是否为病斑米标志
     int int_dst_area = 0;   //病斑米识别区域面积
@@ -4383,28 +4371,23 @@ void ScreenCustom::MyfvA2::_MyRollingLineEmbroyWhite(Mat ori_img, Mat infra_img,
     //! 预测为留皮米
     if (sAlgRet.line_area > 0)
     {
-        printf("BXReg\n");
         sAlgRet.line_label = _MyMillingPredictRegBackLine(ori_img, line_img, int_row, int_col, sAlgRet);
     }
     //! 预测为留胚米
     if (sAlgRet.embroy_area > 0)
     {
-        printf("LPReg\n");
         sAlgRet.embroy_label = _MyMillingPredictRegEmbroy(ori_img, embroy_img, int_row, int_col, sAlgRet);
     }
     //! 预测为病斑米
     if (sAlgRet.lesion_area > 0)
     {
-        printf("BBReg\n");
         sAlgRet.lesion_label = _MyMillingPredictRegLesion(ori_img, lesion_img, sAlgRet.mat_line_dst_img, int_row, int_col, sAlgRet);
     }
 
-    cout<<"whitereae1 = "<<sAlgRet.white_area<<endl;
 
     //! 预测为白米(姿态异常不识别白)
     if (sAlgRet.white_area > 0)
     {
-        printf("BReg\n");
         sAlgRet.white_label = _MyMillingPredictRegWhite(sAlgRetRice.InfraMat, sAlgRetRice.bwMat, white_img, int_row, int_col, sAlgRetRice.best_angle, sAlgRetRice, sAlgRet);
         if (sAlgRet.white_label && sAlgRetRice.bPosture && !sAlgRet.bBrokenRice)
         {
@@ -6436,8 +6419,7 @@ bool ScreenCustom::MyfvA2::_MyMillingPredictRegWhite(Mat &mat_ori_img, Mat &mat_
     //! 4.病斑区域不计算白
     cv::Mat result_simple = sAlgRet.mat_lesion_dst_img.clone();
     morphologyEx(result_simple, result_simple, MORPH_DILATE, element);
-    printf("result_simple size:%dx%d\n",result_simple.cols, result_simple.rows);
-    printf("mat_pure_img size:%dx%d\n",mat_pure_img.cols, mat_pure_img.rows);
+
     cv::Mat condition = (result_simple == 255) & (mat_pure_img == 255); // 创建布尔掩码
     mat_pure_img.setTo(0, condition); // 将满足条件的位置置为0
     int_dst_area = sum(mat_pure_img)[0] / 255;

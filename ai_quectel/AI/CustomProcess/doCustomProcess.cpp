@@ -14,7 +14,6 @@ cv::Mat CP::doCustomPreProcess(cv::Mat& inputMat, structAlgRet &sAlgRet, AI_BASE
 
 cv::Mat CP::doCustomPreProcess(cv::Mat& inputMat, cv::Mat& inputInfraMat, struArithRice sAlgRice, structAlgRetRice &sAlgRetRice, AI_BASE *ai_model) {
     //cv::Mat outMat = cv::Mat(inputMat.rows, inputMat.cols,  CV_8UC1, cv::Scalar(0));
-    printf("A2preprocess start ...\n");
     return CP::KJY::findBestImg(inputMat, inputInfraMat, sAlgRice, sAlgRetRice);
 
 }

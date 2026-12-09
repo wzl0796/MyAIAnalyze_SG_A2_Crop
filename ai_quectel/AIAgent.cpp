@@ -330,7 +330,6 @@ void AI_Agent::preProcessMYFVA2(cv::Mat& inputMat, cv::Mat &inputInfraMat, struc
     }
     else if (proType.compare(MYFV_A2_DM) == 0)
     {
-        printf("A2preprocess MYFV_A2_DM ...\n");
         const cv::Mat& processedInput = CP::doCustomPreProcess(inputMat, inputInfraMat, sAlgRice, sAlgRetRice, g_pModel);
         memcpy(getInputPointer(), processedInput.data, processedInput.rows * processedInput.cols * processedInput.channels());
     }    

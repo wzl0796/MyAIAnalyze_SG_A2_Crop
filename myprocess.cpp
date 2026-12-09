@@ -117,8 +117,6 @@ void MyProcess::sltStartProcess(int nRow)
 
   auto tInfer = high_resolution_clock::now();
   double cost = duration<float, std::milli>(tInfer - tPre).count();
-  printf("cost=%f\n", cost);
-  fflush(0);
 
   //_statisticTime();
 
