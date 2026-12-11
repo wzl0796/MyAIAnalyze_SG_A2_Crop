@@ -116,6 +116,24 @@ void MyParams::init()
   /** 全局参数 */
   QSettings settings(CNF_FILE, QSettings::IniFormat);
 
+  //! 规避 Android libQt5Core.so.5.9.7 中 QVariant::toFloat()/toDouble()
+  //! 触发 qnumeric_std_wrapper::__builtin_isfinite(double) 无限递归栈溢出的 Bug
+  auto readDouble = [&settings](const QString &key, double defVal) -> double {
+    if (!settings.contains(key)) {
+      return defVal;
+    }
+    QByteArray ba = settings.value(key).toString().trimmed().toLatin1();
+    if (ba.isEmpty()) {
+      return defVal;
+    }
+    char *endPtr = nullptr;
+    double val = strtod(ba.constData(), &endPtr);
+    return (endPtr != ba.constData()) ? val : defVal;
+  };
+  auto readFloat = [&readDouble](const QString &key, float defVal) -> float {
+    return static_cast<float>(readDouble(key, static_cast<double>(defVal)));
+  };
+
   struModeInfos.id = (short)settings.value("currentModelId", 0).toInt();
   lookupModels(struModeInfos.id);
   printf("%s %d: Current model ID: %d\n", __FUNCTION__, __LINE__,
@@ -139,18 +157,11 @@ void MyParams::init()
           settings.value(QString("arith_%1_%2_enable").arg(n).arg(i), true)
               .toBool();
       sArith[n][i].fCons =
-          settings.value(QString("arith_%1_%2_cons").arg(n).arg(i), 0.01)
-              .toFloat();
-      sArith[n][i].fResizeRatioW =
-          settings
-              .value(QString("arith_%1_%2_resize_ratio_width").arg(n).arg(i),
-                     1.0)
-              .toFloat();
-      sArith[n][i].fResizeRatioH =
-          settings
-              .value(QString("arith_%1_%2_resize_ratio_height").arg(n).arg(i),
-                     1.0)
-              .toFloat();
+          readFloat(QString("arith_%1_%2_cons").arg(n).arg(i), 0.01f);
+      sArith[n][i].fResizeRatioW = readFloat(
+          QString("arith_%1_%2_resize_ratio_width").arg(n).arg(i), 1.0f);
+      sArith[n][i].fResizeRatioH = readFloat(
+          QString("arith_%1_%2_resize_ratio_height").arg(n).arg(i), 1.0f);
       sArith[n][i].nFpgaDataBit =
           settings.value(QString("arith_%1_%2_fpga_bit").arg(n).arg(i), -1)
               .toInt();
@@ -185,14 +196,14 @@ void MyParams::init()
   nBorderVal = settings.value("border_value", 2).toInt();
   nSizeVal = settings.value("size_value", 5).toInt();
   nResizeLimit = settings.value("ratio_threshold", 0).toInt();
-  fRatioVal = settings.value("ratio_value", 1).toFloat();
+  fRatioVal = readFloat("ratio_value", 1.0f);
   nEdageCutVal = settings.value("edageCut_value", 1).toInt();
   resolution = settings.value("img_resolution", IMG_PIXEL).toInt();
   pixelDepth = settings.value("pixelDepth", 3).toInt();
   rowsPerUdpPkt = settings.value("rowsPerUdpPkt", 4).toInt();
 
   machine = settings.value("machine", SOC_MACHINE_K3).toInt();
-  fAndCons = settings.value("and_cons", 0.4).toFloat();
+  fAndCons = readFloat("and_cons", 0.4f);
   bRectMirror = settings.value("rect_mirror", true).toBool();
   nBGType = (uchar)settings.value("nBGType", BG_COLOR_BLUE).toChar().toLatin1();
   nBGColorThreshold = settings.value("nBGColorThreshold", 70).toInt();
@@ -202,7 +213,7 @@ void MyParams::init()
   nEffectMaterialPoint = settings.value("nEffectMaterialPoint", 1).toInt();
   nSaveBGCount = settings.value("nSaveBGCount", 0).toInt();
 
-  fSeparateCoeff = settings.value("Separate_Coeff", 0.2).toFloat();
+  fSeparateCoeff = readFloat("Separate_Coeff", 0.2f);
   nBdThreshold = settings.value("Bad_Thread", 20).toInt();
   for (int i = 0; i < ARITH_MAX; i++) {
     bDilateEn[i] =
@@ -222,30 +233,25 @@ void MyParams::init()
 #endif
 
   // 大米化验室算法参数
-  strAlgRice.nSen[LIGHT_YELLOW] =
-      settings.value("Sen_lightYellow", 47.0).toDouble();
-  strAlgRice.nSen[DARK_YELLOW] =
-      settings.value("Sen_DarkYellow", 44.0).toDouble();
-  strAlgRice.nSen[SICKNESS] = settings.value("Sen_sickness", 140.0).toDouble();
-  strAlgRice.fOtherKindSen[0] =
-      settings.value("fOtherKindSen0", 2.2).toDouble();
-  strAlgRice.fOtherKindSen[1] =
-      settings.value("fOtherKindSen1", 2.7).toDouble();
-  strAlgRice.nBrokenSen = settings.value("nBrokenSen", 0.75).toDouble();
-  strAlgRice.nSen[BROKEN] = settings.value("Sen_Broken", 36.0).toDouble();
-  strAlgRice.nSen[SMALL_BROKEN] =
-      settings.value("Sen_SmallBroken", 400.0).toDouble();
+  strAlgRice.nSen[LIGHT_YELLOW] = readDouble("Sen_lightYellow", 47.0);
+  strAlgRice.nSen[DARK_YELLOW] = readDouble("Sen_DarkYellow", 44.0);
+  strAlgRice.nSen[SICKNESS] = readDouble("Sen_sickness", 140.0);
+  strAlgRice.fOtherKindSen[0] = readDouble("fOtherKindSen0", 2.2);
+  strAlgRice.fOtherKindSen[1] = readDouble("fOtherKindSen1", 2.7);
+  strAlgRice.nBrokenSen = readDouble("nBrokenSen", 0.75);
+  strAlgRice.nSen[BROKEN] = readDouble("Sen_Broken", 36.0);
+  strAlgRice.nSen[SMALL_BROKEN] = readDouble("Sen_SmallBroken", 400.0);
   strAlgRice.fDarkSen[0] =
-      settings.value("fDarkSen0", 150.0).toDouble(); // 暗米阈值1 150.0
+      readDouble("fDarkSen0", 150.0); // 暗米阈值1 150.0
   strAlgRice.fDarkSen[1] =
-      settings.value("fDarkSen1", 51.0).toDouble(); // 暗米阈值2 51.0
+      readDouble("fDarkSen1", 51.0); // 暗米阈值2 51.0
   strAlgRice.isBoolQYS = settings.value("isBoolQYS", false).toBool();
   strAlgRice.bErrorNotWhite = settings.value("ErrorNotWhite", true).toBool();
-  strAlgRice.holeWhiteGrade = settings.value("holeWhiteGrade", 0.5).toDouble();
+  strAlgRice.holeWhiteGrade = readDouble("holeWhiteGrade", 0.5);
 
   // 糙米、稻谷、红米化验室算法参数
-  strAlgBrown.fWhiteThr = settings.value("fWhiteThr", 90.0).toDouble();
-  strAlgBrown.fWhiteRate = settings.value("fWhiteRate", 0.3).toDouble();
+  strAlgBrown.fWhiteThr = readDouble("fWhiteThr", 90.0);
+  strAlgBrown.fWhiteRate = readDouble("fWhiteRate", 0.3);
 
   if (settings.status() != QSettings::NoError) {
     qDebug("[ERR]: Failed to init, %d!", settings.status());
