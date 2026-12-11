@@ -70,6 +70,8 @@ void MyProcess::arrayToMat(const char *pImg, int nImgRow, int nImgCol,
  */
 void MyProcess::sltStartProcess(int nRow)
 {
+  printf("%s %d   start inference \n", __FUNCTION__, __LINE__);
+  fflush(0);
   //! 行号为1时清空耗时统计信息
   m_nRow = nRow;
   // if (nRow == 1) {
@@ -304,6 +306,8 @@ void MyProcess::sltDelModel(short index)
  */
 void MyProcess::sltResetThreshold()
 {
+  printf("%s %d  1\n", __FUNCTION__, __LINE__);
+  fflush(0);
   if (gParams.sModelType.contains("Det")) {
     float fThreshold[ARITH_MAX];
 
@@ -355,6 +359,9 @@ void MyProcess::sltResetThreshold()
 
   if (gParams.sModelType.contains("Det")) { //! 添加优先级的接口函数
   }
+
+  printf("%s %d  2\n", __FUNCTION__, __LINE__);
+  fflush(0);
 }
 
 /*!
