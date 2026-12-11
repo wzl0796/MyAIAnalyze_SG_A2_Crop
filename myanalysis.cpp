@@ -96,9 +96,15 @@ void MyAnalysis::_handleCommand(QByteArray array)
     m_nCmd = nCmd;
     m_nSerialNum = (uchar)array[PKT_CMD_SERIAL_NUM];
 
+    printf("----------  rsv cmd=%02X \n", nCmd);
+    fflush(0);
     //! 解析命令
     if (nCmd == CMD_VERSION) {
+      printf(" %s %d version 1\n", __FUNCTION__, __LINE__);
+      fflush(0);
       _analysisVersion(array);
+      printf(" %s %d version 2\n", __FUNCTION__, __LINE__);
+      fflush(0);
     } else if (nCmd == CMD_IMAGE /*CMD_ONOFF*/) {
       _analysisOnOff(array);
     } else if (nCmd == CMD_RICE_ARITH_PARAM) {
@@ -134,13 +140,25 @@ void MyAnalysis::_handleCommand(QByteArray array)
     } else if (nCmd == CMD_SYSTEM_TIME) {
       _analysisSystemTime(array);
     } else if (nCmd == CMD_MODEL_MODE) {
+      printf(" %s %d model model 1\n", __FUNCTION__, __LINE__);
+      fflush(0);
       _analysisModelMode(array);
+      printf(" %s %d model model 2\n", __FUNCTION__, __LINE__);
+      fflush(0);
     } else if (nCmd == CMD_MODEL_INFO) {
+      printf(" %s %d model info 1\n", __FUNCTION__, __LINE__);
+      fflush(0);
       _analysisModelInfo(array);
+      printf(" %s %d model info 2\n", __FUNCTION__, __LINE__);
+      fflush(0);
     } else if (nCmd == CMD_MODEL_DEL) {
       _analysisDelModel(array);
     } else if (nCmd == CMD_MODEL_LABELS) {
+      printf(" %s %d labels 1\n", __FUNCTION__, __LINE__);
+      fflush(0);
       _analysisModelLabels(array);
+      printf(" %s %d labels 2\n", __FUNCTION__, __LINE__);
+      fflush(0);
     } else if (nCmd == CMD_UPGRADE_APP) {
       if (gParams.machine != SOC_MACHINE_K2) {
         int index = array.at(PKT_CMD_DATA_2);
@@ -207,7 +225,7 @@ void MyAnalysis::_handleCommand(QByteArray array)
       _analysisLabelImgSaveEn(array);
     } else if (nCmd == CMD_SIM_STATE) {
       _analysisSimState(array);
-    } else if(nCmd == CMD_LAB_PROPORITY){
+    } else if (nCmd == CMD_LAB_PROPORITY) {
       _analysisLabPropority(array);
     }
 
@@ -344,7 +362,7 @@ void MyAnalysis::_analysisLabPropority(QByteArray array)
 {
   int camId = (uchar)array[39];
   for (int i = 0; i < ARITH_MAX; i++) {
-    gParams.sArith[camId][i].nPriority = (int)array[PKT_CMD_DATA_1+i] ;
+    gParams.sArith[camId][i].nPriority = (int)array[PKT_CMD_DATA_1 + i];
   }
   emit sigResetThreshold();
 }

@@ -241,10 +241,21 @@ void MyProcess::sltResetModel(short index)
       fflush(0);
     }
   }
+  printf("%s %d  111\n", __FUNCTION__, __LINE__);
+  fflush(0);
 #endif
   gParams.struModeInfos.id = index;
   gParams.lookupModels(index);
+  printf("%s %d  22\n", __FUNCTION__, __LINE__);
+  fflush(0);
   _init();
+  printf("%s %d  333\n", __FUNCTION__, __LINE__);
+  fflush(0);
+
+  printf("%s %d -------------------- init model finished\n", __FUNCTION__,
+         __LINE__);
+  fflush(0);
+
 #endif
 }
 
@@ -342,10 +353,8 @@ void MyProcess::sltResetThreshold()
     m_quectel[MODEL_FL]->setFpgaBdPointsThr(20);     // 设置坏点数
   }
 
-  if (gParams.sModelType.contains("Det")) {//! 添加优先级的接口函数
-
+  if (gParams.sModelType.contains("Det")) { //! 添加优先级的接口函数
   }
-
 }
 
 /*!
@@ -395,6 +404,8 @@ void MyProcess::_initQuectel()
     gParams.sModelType = "Det";
   }
 
+  printf("%s %d  2-1\n", __FUNCTION__, __LINE__);
+  fflush(0);
   //! 加载分类、分隔dlc模型及config.txt文件
   for (int i = 0; i < MODEL_SUM; i++) {
     //! 若已初始化则删除
@@ -402,14 +413,16 @@ void MyProcess::_initQuectel()
       delete m_quectel[i];
       m_quectel[i] = nullptr;
     }
-
+    printf("%s %d  2-2\n", __FUNCTION__, __LINE__);
+    fflush(0);
     if (i == MODEL_DARK)
       continue;
 
     std::string dlcStr, cfgStr;
     dlcStr = std::string(gParams.struModeInfos.modes[i].cfg);
     cfgStr = std::string(gParams.struModeInfos.modes[i].cnf);
-
+    printf("%s %d  2-3\n", __FUNCTION__, __LINE__);
+    fflush(0);
     if (cfgStr == "NULL" || dlcStr == "NULL") {
       gParams.struModeInfos.state = -1;
       printf("end _initQuectel failed (cfg NULL )----\n");
@@ -428,6 +441,8 @@ void MyProcess::_initQuectel()
       printf("%s %d: PRODUCT_CROP=defined, model_id=%d, model_dir=%s\n",
              __FUNCTION__, __LINE__, gParams.struModeInfos.id, str1.c_str());
 #endif
+      fflush(0);
+      printf("%s %d  2-4\n", __FUNCTION__, __LINE__);
       fflush(0);
       std::string dlc_file = str1 + dlcStr;
       std::string cfg_file = str1 + cfgStr;
@@ -479,11 +494,15 @@ void MyProcess::_initQuectel()
           } else
             m_nVarietyModel = VARIETY_MODEL_NNN;
         }
-
+        printf("%s %d  2-5\n", __FUNCTION__, __LINE__);
+        fflush(0);
         //_runTestQuectel();
       }
     }
   }
+
+  printf("%s %d  2-6\n", __FUNCTION__, __LINE__);
+  fflush(0);
 }
 
 /*!
@@ -901,11 +920,12 @@ void MyProcess::_inferCrop(int nPicId, Mat &img, Mat &infra_img)
                  "Det", Qt::CaseSensitivity::CaseInsensitive)) {
     QVector<float> nSens;
     QVector<int> nPropority;
-    for(int i=0;i<ARITH_MAX;i++){
+    for (int i = 0; i < ARITH_MAX; i++) {
       nSens.push_back(gParams.sArith[0][i].fCons);
       nPropority.push_back(gParams.sArith[0][i].nPriority);
     }
-    // label = m_quectel[MoDEL_CROP]->filterForMfvA3GetGenericDetResult(DetBBox);
+    // label =
+    // m_quectel[MoDEL_CROP]->filterForMfvA3GetGenericDetResult(DetBBox);
   }
 
   //! 检测

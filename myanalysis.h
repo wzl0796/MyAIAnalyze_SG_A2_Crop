@@ -69,7 +69,7 @@
 #define CMD_TRANSFILE           0x1006
 #define CMD_COMBINE_ARITH       0x406E
 
-#define PRINT_CMD           1
+#define PRINT_CMD           0
 #define PRINT_LEN           48
 #define MBYTES              (1024 * 1024)   //! 定义MB
 #define GBYTES              (1024 * 1024 * 1024)
