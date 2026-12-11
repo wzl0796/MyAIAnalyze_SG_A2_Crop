@@ -70,8 +70,6 @@ void MyProcess::arrayToMat(const char *pImg, int nImgRow, int nImgCol,
  */
 void MyProcess::sltStartProcess(int nRow)
 {
-  printf("%s %d   start inference \n", __FUNCTION__, __LINE__);
-  fflush(0);
   //! 行号为1时清空耗时统计信息
   m_nRow = nRow;
   // if (nRow == 1) {
@@ -243,21 +241,10 @@ void MyProcess::sltResetModel(short index)
       fflush(0);
     }
   }
-  printf("%s %d  111\n", __FUNCTION__, __LINE__);
-  fflush(0);
 #endif
   gParams.struModeInfos.id = index;
   gParams.lookupModels(index);
-  printf("%s %d  22\n", __FUNCTION__, __LINE__);
-  fflush(0);
   _init();
-  printf("%s %d  333\n", __FUNCTION__, __LINE__);
-  fflush(0);
-
-  printf("%s %d -------------------- init model finished\n", __FUNCTION__,
-         __LINE__);
-  fflush(0);
-
 #endif
 }
 
@@ -306,8 +293,6 @@ void MyProcess::sltDelModel(short index)
  */
 void MyProcess::sltResetThreshold()
 {
-  printf("%s %d  1\n", __FUNCTION__, __LINE__);
-  fflush(0);
   if (gParams.sModelType.contains("Det")) {
     float fThreshold[ARITH_MAX];
 
@@ -359,9 +344,6 @@ void MyProcess::sltResetThreshold()
 
   if (gParams.sModelType.contains("Det")) { //! 添加优先级的接口函数
   }
-
-  printf("%s %d  2\n", __FUNCTION__, __LINE__);
-  fflush(0);
 }
 
 /*!
@@ -411,8 +393,6 @@ void MyProcess::_initQuectel()
     gParams.sModelType = "Det";
   }
 
-  printf("%s %d  2-1\n", __FUNCTION__, __LINE__);
-  fflush(0);
   //! 加载分类、分隔dlc模型及config.txt文件
   for (int i = 0; i < MODEL_SUM; i++) {
     //! 若已初始化则删除
@@ -420,16 +400,14 @@ void MyProcess::_initQuectel()
       delete m_quectel[i];
       m_quectel[i] = nullptr;
     }
-    printf("%s %d  2-2\n", __FUNCTION__, __LINE__);
-    fflush(0);
+
     if (i == MODEL_DARK)
       continue;
 
     std::string dlcStr, cfgStr;
     dlcStr = std::string(gParams.struModeInfos.modes[i].cfg);
     cfgStr = std::string(gParams.struModeInfos.modes[i].cnf);
-    printf("%s %d  2-3\n", __FUNCTION__, __LINE__);
-    fflush(0);
+
     if (cfgStr == "NULL" || dlcStr == "NULL") {
       gParams.struModeInfos.state = -1;
       printf("end _initQuectel failed (cfg NULL )----\n");
@@ -449,16 +427,9 @@ void MyProcess::_initQuectel()
              __FUNCTION__, __LINE__, gParams.struModeInfos.id, str1.c_str());
 #endif
       fflush(0);
-      printf("%s %d  2-4\n", __FUNCTION__, __LINE__);
-      fflush(0);
+
       std::string dlc_file = str1 + dlcStr;
       std::string cfg_file = str1 + cfgStr;
-
-      printf("%s %d: Initializing Quectel model %d\n", __FUNCTION__, __LINE__,
-             i);
-      fflush(0);
-      std::cout << "dlc_file: " << dlc_file << std::endl;
-      std::cout << "cfg_file: " << cfg_file << std::endl;
 
       QFile file(QString::fromStdString(dlc_file));
       if (file.size() <= 0) {
@@ -501,15 +472,10 @@ void MyProcess::_initQuectel()
           } else
             m_nVarietyModel = VARIETY_MODEL_NNN;
         }
-        printf("%s %d  2-5\n", __FUNCTION__, __LINE__);
-        fflush(0);
         //_runTestQuectel();
       }
     }
   }
-
-  printf("%s %d  2-6\n", __FUNCTION__, __LINE__);
-  fflush(0);
 }
 
 /*!
