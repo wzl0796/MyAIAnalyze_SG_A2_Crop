@@ -13,10 +13,6 @@ const BBox *getMaxScoreBox(const std::vector<BBox> &vecBoxes)
   if (vecBoxes.empty()) {
     return nullptr;
   }
-  for (int i = 0; i < vecBoxes.size(); i++) {
-    std::cout << "vec[%d]: lab=%d  pro=%f" << i << " " << vecBoxes[i].label
-              << " " << vecBoxes[i].prob << std::endl;
-  }
   return &(*std::max_element(
       vecBoxes.begin(), vecBoxes.end(),
       [](const BBox &a, const BBox &b) { return a.prob < b.prob; }));
