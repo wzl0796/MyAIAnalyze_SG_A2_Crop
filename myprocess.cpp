@@ -872,7 +872,7 @@ void MyProcess::_inferCrop(int nPicId, Mat &img, Mat &infra_img)
   //! 分类
   std::vector<BBox> vBBox;
   std::vector<BBox> DetBBox;
-  m_quectel[MoDEL_CROP]->prepareImgData(sAlgRetRice.RGBMat);
+  m_quectel[MoDEL_CROP]->prepareImgData(img);
   m_quectel[MoDEL_CROP]->doInference();
 
   if (gParams.nModelOutputType[MoDEL_CROP] == MODEL_OUT_BOX)

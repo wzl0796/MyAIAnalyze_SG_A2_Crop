@@ -82,7 +82,7 @@ cv::Mat CP::KJY::findBestImg(cv::Mat& oriRGBMat, cv::Mat oriInfraMat, struArithR
     //二值化
     Mat tmp_bw_img = Mat::zeros(norirow, noricol, CV_8UC1);
     //double t1 = static_cast<double>(getTickCount());
-    MyBinary(oriRGBMat, tmp_bw_img, norirow, noricol);
+    MyBinary(ori_img, tmp_bw_img, norirow, noricol);
 
     //图像128行判断
     int nrow = 128;
@@ -98,10 +98,10 @@ cv::Mat CP::KJY::findBestImg(cv::Mat& oriRGBMat, cv::Mat oriInfraMat, struArithR
 
     }else{
         ori_img.copyTo(rgbMat);
-        oriMat = oriRGBMat;
+        oriMat = ori_img;
         oriNMat = oriInfraMat;
         sAlgRetRice.bwMat = tmp_bw_img;
-        sAlgRetRice.RGBMat = oriRGBMat;
+        sAlgRetRice.RGBMat = ori_img;
         sAlgRetRice.RGBPaddyMat = rgbMat;
     }
 
