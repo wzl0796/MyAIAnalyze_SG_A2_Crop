@@ -22,12 +22,13 @@ MyOperate::MyOperate(QObject *parent) : QObject(parent)
 void MyOperate::sltInitProcess()
 {
 #if 1
-    int syscallres;
-    int mask = 0x20;
-    pid_t tid = gettid();
-    syscallres = syscall(__NR_sched_setaffinity, tid, sizeof(mask), &mask);
+    cpu_set_t mask;
+    CPU_ZERO(&mask);
+    CPU_SET(5, &mask);
+    pid_t tid = static_cast<pid_t>(syscall(SYS_gettid));
+    int syscallres = sched_setaffinity(tid, sizeof(mask), &mask);
     if (syscallres) {
-        printf("Failed to set affinity, mask=0x%02x\n", mask);
+        printf("Failed to set affinity, cpu=5\n");
     }
 #endif
 
@@ -43,13 +44,15 @@ void MyOperate::sltInitProcess()
  */
 void MyOperate::sltSaveRaw(int nWid, int nHei, bool checkBg)
 {
+    Q_UNUSED(nWid);
+    Q_UNUSED(nHei);
+
     //! 判断磁盘空间
     if (gParams.bDiskIsFull) {
         gParams.bOpeFree = true;
         return;
     }
 
-    int nSize = nWid * nHei * gParams.pixelDepth;
     for (int i = 0; i < gParams.nCamNum; i++) {
         if(checkBg){
             int materialCount = 0;//_isBackgroundImage(gBuffer.pSaveRawData[i], nSize, (gParams.pixelDepth - 3));

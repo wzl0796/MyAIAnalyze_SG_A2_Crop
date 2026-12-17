@@ -116,12 +116,13 @@ MyUsbThread::MyUsbThread(uint vid, uint pid)
     sched_setscheduler(0, SCHED_FIFO, (struct sched_param*) &prio);
 
 #if 1
-    int syscallres;
-    int mask = 0x40;
-    pid_t tid = gettid();
-    syscallres = syscall(__NR_sched_setaffinity, tid, sizeof(mask), &mask);
+    cpu_set_t mask;
+    CPU_ZERO(&mask);
+    CPU_SET(6, &mask);
+    pid_t tid = static_cast<pid_t>(syscall(SYS_gettid));
+    int syscallres = sched_setaffinity(tid, sizeof(mask), &mask);
     if (syscallres) {
-        printf("Failed to set affinity, mask=0x%02x\n", mask);
+        printf("Failed to set affinity, cpu=6\n");
     }
 #endif
 

@@ -1,4 +1,4 @@
-﻿#include "myflow.h"
+#include "myflow.h"
 
 MyFlow gFlow;
 
@@ -281,4 +281,284 @@ void MyFlow::clearImage(const QString path)
         QFile file(info.absoluteFilePath());
         file.remove();
     }
+}
+
+/*!
+ * \brief 根据Json文件路径读取文件并获取多个key对应的value
+ * \param filePath Json文件路径
+ * \param keys 需要查询的key列表
+ * \param outValues 传出的key-value映射表
+ * \return 是否成功读取并解析文件
+ */
+bool MyFlow::getJsonValues(const QString &filePath, const QStringList &keys, QMap<QString, QString> &outValues)
+{
+    outValues.clear();
+
+    QFile file(filePath);
+    if (!file.exists()) {
+        printInfo(QString("[ERR]: Json file does not exist: %1").arg(filePath));
+        return false;
+    }
+
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        printInfo(QString("[ERR]: Failed to open json file: %1").arg(filePath));
+        return false;
+    }
+
+    QByteArray data = file.readAll();
+    file.close();
+
+    try {
+        json jsonObj = json::parse(data.constData());
+        if (!jsonObj.is_object()) {
+            printInfo(QString("[ERR]: Root of json is not an object: %1").arg(filePath));
+            return false;
+        }
+
+        for (const QString &key : keys) {
+            std::string stdKey = key.toStdString();
+            if (jsonObj.contains(stdKey)) {
+                const auto &val = jsonObj[stdKey];
+                if (val.is_string()) {
+                    outValues[key] = QString::fromStdString(val.get<std::string>());
+                } else {
+                    outValues[key] = QString::fromStdString(val.dump());
+                }
+            } else {
+                printInfo(QString("[WARN]: Key '%1' not found in %2").arg(key).arg(filePath));
+            }
+        }
+    } catch (const json::exception &e) {
+        printInfo(QString("[ERR]: Failed to parse json file: %1, error: %2").arg(filePath).arg(e.what()));
+        return false;
+    } catch (...) {
+        printInfo(QString("[ERR]: Unknown exception while parsing json file: %1").arg(filePath));
+        return false;
+    }
+
+    return true;
+}
+
+/*!
+ * \brief 根据Json文件路径读取文件并获取多个key对应的value（重载版本，直接返回Map）
+ * \param filePath Json文件路径
+ * \param keys 需要查询的key列表
+ * \return key-value映射表
+ */
+QMap<QString, QString> MyFlow::getJsonValues(const QString &filePath, const QStringList &keys)
+{
+    QMap<QString, QString> outValues;
+    getJsonValues(filePath, keys, outValues);
+    return outValues;
+}
+
+/*!
+ * \brief 根据Json文件路径读取文件并获取多个key对应的value（传出为json对象）
+ * \param filePath Json文件路径
+ * \param keys 需要查询的key列表
+ * \param outJson 传出的json对象
+ * \return 是否成功读取并解析文件
+ */
+bool MyFlow::getJsonValues(const QString &filePath, const QStringList &keys, json &outJson)
+{
+    outJson = json::object();
+
+    QFile file(filePath);
+    if (!file.exists()) {
+        printInfo(QString("[ERR]: Json file does not exist: %1").arg(filePath));
+        return false;
+    }
+
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        printInfo(QString("[ERR]: Failed to open json file: %1").arg(filePath));
+        return false;
+    }
+
+    QByteArray data = file.readAll();
+    file.close();
+
+    try {
+        json jsonObj = json::parse(data.constData());
+        if (!jsonObj.is_object()) {
+            printInfo(QString("[ERR]: Root of json is not an object: %1").arg(filePath));
+            return false;
+        }
+
+        for (const QString &key : keys) {
+            std::string stdKey = key.toStdString();
+            if (jsonObj.contains(stdKey)) {
+                outJson[stdKey] = jsonObj[stdKey];
+            } else {
+                printInfo(QString("[WARN]: Key '%1' not found in %2").arg(key).arg(filePath));
+            }
+        }
+    } catch (const json::exception &e) {
+        printInfo(QString("[ERR]: Failed to parse json file: %1, error: %2").arg(filePath).arg(e.what()));
+        return false;
+    } catch (...) {
+        printInfo(QString("[ERR]: Unknown exception while parsing json file: %1").arg(filePath));
+        return false;
+    }
+
+    return true;
+}
+
+/*!
+ * \brief 解密 meyer 加密格式数据（与 MyUtils::read_encrypted_file 算法一致）
+ * \param data 输入/输出数据缓冲区，若为明文则不做修改
+ */
+void MyFlow::decryptMeyerData(QByteArray &data)
+{
+    if (data.size() >= 10 && data.startsWith("meyer") && data.endsWith("meyer")) {
+        QByteArray decrypted;
+        const int contentLen = data.size() - 10;
+        decrypted.resize(contentLen);
+        static const unsigned char arr_key[6] = {0xA2, 0xB2, 0x12, 0x24, 0x33, 0x66};
+        for (int i = 0; i < contentLen; ++i) {
+            unsigned char ch = static_cast<unsigned char>(data.at(i + 5));
+            for (int j = 0; j < 6; ++j) {
+                ch ^= arr_key[j];
+            }
+            decrypted[i] = static_cast<char>(ch);
+        }
+        data = decrypted;
+    }
+}
+
+/*!
+ * \brief 从模型目录读取模型标签与模型类别
+ *        优先解析 config.json（存在则直接读取，不再读 .txt 和 labels 文件）；
+ *        若 config.json 不存在，则回退读取 labels 文件和 *.txt 中的 MODEL_TYPE。
+ * \param dirPath 模型目录路径
+ * \param outLabels 传出标签字符串（格式："中文/英文" 空格分隔）
+ * \param outModelType 传出模型类别（原样保存，如 "Detect_FV"、"CLS" 等）
+ * \return 是否成功读取到有效信息
+ */
+bool MyFlow::loadModelMetaFromDir(const QString &dirPath, QString &outLabels, QString &outModelType)
+{
+    outLabels.clear();
+    outModelType.clear();
+
+    QDir dir(dirPath);
+    if (!dir.exists()) {
+        return false;
+    }
+
+    //! 优先解析 config.json
+    const QString jsonPath = dir.filePath("config.json");
+    QFile jsonFile(jsonPath);
+    if (jsonFile.exists()) {
+        if (!jsonFile.open(QIODevice::ReadOnly)) {
+            printf("fail to open config.json: %s\n", jsonPath.toLocal8Bit().constData());
+            fflush(0);
+            return false;
+        }
+
+        QByteArray data = jsonFile.readAll();
+        jsonFile.close();
+        decryptMeyerData(data);
+
+        try {
+            json config = json::parse(data.constData(), data.constData() + data.size());
+            if (!config.is_object()) {
+                printf("invalid root in config.json: %s\n", jsonPath.toLocal8Bit().constData());
+                fflush(0);
+                return false;
+            }
+
+            //! 读取 labels 字段，按数字编号升序拼成 "中文/英文" 空格分隔格式
+            if (config.contains("labels") && config["labels"].is_object()) {
+                QMap<int, QString> orderedLabels;
+                const json &labelObject = config["labels"];
+                bool labelsValid = true;
+                for (json::const_iterator it = labelObject.begin(); it != labelObject.end(); ++it) {
+                    bool indexOk = false;
+                    int labelIndex = QString::fromStdString(it.key()).toInt(&indexOk);
+                    if (!indexOk || labelIndex < 0 || !it.value().is_object() ||
+                        !it.value().contains("chs") || !it.value()["chs"].is_string() ||
+                        !it.value().contains("eng") || !it.value()["eng"].is_string() ||
+                        orderedLabels.contains(labelIndex)) {
+                        printf("invalid label entry in config.json: %s\n",
+                               jsonPath.toLocal8Bit().constData());
+                        fflush(0);
+                        labelsValid = false;
+                        break;
+                    }
+                    orderedLabels.insert(
+                        labelIndex,
+                        QString::fromStdString(it.value()["chs"].get<std::string>()) + "/" +
+                            QString::fromStdString(it.value()["eng"].get<std::string>()));
+                }
+
+                if (labelsValid) {
+                    QStringList labels;
+                    for (QMap<int, QString>::const_iterator it = orderedLabels.begin();
+                         it != orderedLabels.end(); ++it) {
+                        labels.append(it.value());
+                    }
+                    outLabels = labels.join(" ");
+                }
+            }
+
+            //! 读取 ai.model_type 字段（原样保存）
+            if (config.contains("ai") && config["ai"].is_object() &&
+                config["ai"].contains("model_type") && config["ai"]["model_type"].is_string()) {
+                outModelType = QString::fromStdString(config["ai"]["model_type"].get<std::string>());
+            }
+
+            return (!outLabels.isEmpty() || !outModelType.isEmpty());
+        } catch (const json::exception &e) {
+            printf("fail to parse config.json: %s\n", e.what());
+            fflush(0);
+            return false;
+        }
+    }
+
+    //! config.json 不存在时，回退读取 labels 文件
+    const QString labelPath = dir.filePath("labels");
+    QFile labelFile(labelPath);
+    if (labelFile.exists() && labelFile.open(QIODevice::ReadOnly)) {
+        QByteArray labelData = labelFile.readAll();
+        labelFile.close();
+        decryptMeyerData(labelData);
+        outLabels = QString::fromUtf8(labelData).trimmed();
+    }
+
+    //! 回退读取 *.txt 中的 MODEL_TYPE 字段
+    QStringList txtFiles = dir.entryList(QStringList() << "*.txt", QDir::Files);
+    foreach (const QString &txtName, txtFiles) {
+        QFile txtFile(dir.filePath(txtName));
+        if (!txtFile.open(QIODevice::ReadOnly)) {
+            continue;
+        }
+        QByteArray txtData = txtFile.readAll();
+        txtFile.close();
+        decryptMeyerData(txtData);
+
+        QStringList lines = QString::fromUtf8(txtData).split('\n');
+        foreach (QString line, lines) {
+            int commentPos = line.indexOf('#');
+            if (commentPos >= 0) {
+                line = line.left(commentPos);
+            }
+            line = line.trimmed();
+            if (line.isEmpty()) {
+                continue;
+            }
+            int colonPos = line.indexOf(':');
+            if (colonPos < 0) {
+                continue;
+            }
+            QString key = line.left(colonPos).trimmed();
+            if (key == "MODEL_TYPE") {
+                outModelType = line.mid(colonPos + 1).trimmed();
+                break;
+            }
+        }
+        if (!outModelType.isEmpty()) {
+            break;
+        }
+    }
+
+    return (!outLabels.isEmpty() || !outModelType.isEmpty());
 }

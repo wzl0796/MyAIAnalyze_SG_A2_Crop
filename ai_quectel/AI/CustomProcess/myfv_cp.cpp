@@ -79,12 +79,10 @@ cv::Mat CP::KJY::findBestImg(cv::Mat& oriRGBMat, cv::Mat oriInfraMat, struArithR
     sAlgRetRice.nEveryRiceBestArea = 0;                  // 当前米粒最佳角度面积 
     sAlgRetRice.nEveryRiceDegreeArea = 0;                // 
 
-    printf("A2preprocess start 1 ...\n");
-
     //二值化
     Mat tmp_bw_img = Mat::zeros(norirow, noricol, CV_8UC1);
     //double t1 = static_cast<double>(getTickCount());
-    MyBinary(oriRGBMat, tmp_bw_img, norirow, noricol);
+    MyBinary(ori_img, tmp_bw_img, norirow, noricol);
 
     //图像128行判断
     int nrow = 128;
@@ -100,14 +98,12 @@ cv::Mat CP::KJY::findBestImg(cv::Mat& oriRGBMat, cv::Mat oriInfraMat, struArithR
 
     }else{
         ori_img.copyTo(rgbMat);
-        oriMat = oriRGBMat;
+        oriMat = ori_img;
         oriNMat = oriInfraMat;
         sAlgRetRice.bwMat = tmp_bw_img;
-        sAlgRetRice.RGBMat = oriRGBMat;
+        sAlgRetRice.RGBMat = ori_img;
         sAlgRetRice.RGBPaddyMat = rgbMat;
     }
-
-    //printf("A2preprocess binary ...\n");
 
     //开运算
     Mat matElement = getStructuringElement(MORPH_RECT, Size(5, 5));
@@ -157,8 +153,6 @@ cv::Mat CP::KJY::findBestImg(cv::Mat& oriRGBMat, cv::Mat oriInfraMat, struArithR
     //cv::cvtColor(tmp_rgn, sAlgRetRice.RGNMat, cv::COLOR_BGR2RGB);
     sAlgRetRice.RGNMat = tmp_rgn;
 
-    printf("A2preprocess cut ...\n");
-
     //! 面积、体积信息
     sAlgRetRice.nEveryRiceMaxArea = (nArea1 > nArea2) ? nArea1 : nArea2;
     sAlgRetRice.nEveryRiceMaxArea = (sAlgRetRice.nEveryRiceMaxArea > nArea3) ? sAlgRetRice.nEveryRiceMaxArea : nArea3;    //每一粒米的最大面积
@@ -170,8 +164,6 @@ cv::Mat CP::KJY::findBestImg(cv::Mat& oriRGBMat, cv::Mat oriInfraMat, struArithR
     double fH3 = 0.0;       //第三个角度长
     sAlgRetRice.fEveryRiceWHRate = calWHRateNew(nArea1, nArea2, nArea3, contours1, contours2, contours3, nrow, nscol, sAlgRetRice.fEveryRiceLength, sAlgRetRice.fEveryRiceWidth, sAlgRetRice.fEveryRiceThickness, fH1, fH2, fH3, sAlgRetRice.best_angle);
     
-    printf("A2preprocess WHRate: ... %f\n", sAlgRetRice.fEveryRiceWHRate);
-    cout<<"best_angle = "<<sAlgRetRice.best_angle<<endl;
 
     //! 判定是否姿态异常
     double min_h = 0.0;
@@ -209,8 +201,6 @@ cv::Mat CP::KJY::findBestImg(cv::Mat& oriRGBMat, cv::Mat oriInfraMat, struArithR
     
     //cv::imwrite("segoutput.png",sAlgRetRice.segInputMat);
     //cv::cvtColor(sAlgRetRice.singleMat, sAlgRetRice.singleMat, COLOR_RGB2BGR);
-
-    printf("A2preprocess singleMat ...\n");
 
     //! 最佳角度面积总和
     if (sAlgRetRice.best_angle == 1)
@@ -272,10 +262,8 @@ void CP::KJY::MyBinary(Mat &oriMat, Mat &bwMat, int nrow, int ncol)
     //判断背景为黑背景还是蓝背景
     int nBackGround = 0;    //0为黑背景；1为蓝背景
     int nb = oriMat.at<Vec3b>(1, 1)[2];
-    printf("nb:%d\n", oriMat.at<Vec3b>(1, 1)[2]);
     if (nb > 130)
     {
-        printf("lbj \n");
         nBackGround = 1;
     }
     else

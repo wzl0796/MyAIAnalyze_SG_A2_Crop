@@ -1,5 +1,8 @@
 #!/bin/sh
 
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd) || exit 1
+cd "$SCRIPT_DIR" || exit 1
+
 # define
 SOC=nv
 APP_DIR=app
@@ -60,7 +63,9 @@ case "$1" in
     SOC=sg
     APP_DIR=app_quectel
     #QMAKE=/home/zlgmcu/work/rk1808_linux_sdk_v1.1.7/buildroot/output/rockchip_rk1808/build/qt5base-5.12.2/bin/qmake
-    QMAKE=/opt/zlg/m1808-sdk-v1.3.1-ga_qt-5.9.4_2020.06.12/host/bin/qmake
+    TOOLCHAIN=/opt/aarch64-rockchip-linux-gnu/bin
+    PATH=$TOOLCHAIN:$PATH
+    QMAKE=/opt/Qt5.9.9-IPC3568/bin/qmake
     APP_VER="1.01"
     APP_BIN=mFV_SDXX_sg_V$APP_VER.bin
     APP_COUNT=8192
@@ -72,7 +77,7 @@ case "$1" in
 esac
 
 # svn version
-MYSVN=`svn info | awk 'BEGIN{FS=": "} $1=="Revision" || $1=="�汾" {print $2}'`
+MYSVN=`svn info | awk 'BEGIN{FS=": "} $1=="Revision" || $1=="�汾" {print $2}'`
 if [ "$MYSVN" = "" ]; then
     MYSVN=10000
 fi
@@ -81,7 +86,10 @@ $QMAKE -set PLATFORM $SOC
 $QMAKE -set APP_VERSION $APP_VER
 
 # qmake & make
-$QMAKE 
+if ! "$QMAKE" "$SCRIPT_DIR/MyAIAnalyze.pro"; then
+    echo "Error: qmake failed!"
+    exit 1
+fi
 make -j4
 if [ $? -ne 0 ]; then
     echo "Error: Compile faield!"

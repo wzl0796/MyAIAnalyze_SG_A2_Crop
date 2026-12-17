@@ -14,6 +14,8 @@ RCC_DIR = build/rcc
 # depend on your compiler). Please consult the documentation of the
 # deprecated API in order to know how to port your code away from it.
 DEFINES += QT_DEPRECATED_WARNINGS
+DEFINES += PRODUCT_CROP
+message("PRODUCT_CROP: enabled")
 
 # You can also make your code fail to compile if you use deprecated APIs.
 # In order to do so, uncomment the following line.
@@ -96,7 +98,13 @@ HEADERS += \
     ai_quectel/ScreenCustom/myfva2.h \
     ai_quectel/ScreenCustom/myfvb1cm.h \
     ai_quectel/AI/CustomProcess/myfv_cp.h \
-    ai_quectel/AI/DL/Classification/Classification.h
+    ai_quectel/AI/DL/Classification/Classification.h \
+    3rdparty/nlohmann/json.hpp \
+    3rdparty/nlohmann/json_fwd.hpp
+
+# nlohmann json
+INCLUDEPATH += $$PWD/3rdparty \
+               $$PWD/3rdparty/nlohmann
 
 unix {
     DEFINES += MY_SVN=$$[SVN_VERSION]
