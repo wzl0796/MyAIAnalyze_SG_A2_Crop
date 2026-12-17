@@ -355,6 +355,7 @@ struct structAlgRet {
     line_area = 0;
     embroy_area = 0;
 
+    bErroImg = false; 
     lesion_label = false;
     white_label = false;
     bPstWhit = false;

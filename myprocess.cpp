@@ -1,4 +1,4 @@
-﻿#include "myprocess.h"
+#include "myprocess.h"
 
 #include "3rdparty/qjson/qjson.h"
 #include "myparams.h"
@@ -872,38 +872,41 @@ void MyProcess::_inferCrop(int nPicId, Mat &img, Mat &infra_img)
   //! 分类
   std::vector<BBox> vBBox;
   std::vector<BBox> DetBBox;
-  m_quectel[MoDEL_CROP]->prepareImgData(img);
-  m_quectel[MoDEL_CROP]->doInference();
-
-  if (gParams.nModelOutputType[MoDEL_CROP] == MODEL_OUT_BOX)
-    m_quectel[MoDEL_CROP]->requestBoxResults(DetBBox);
-  else
-    m_quectel[MoDEL_CROP]->requestMatResults();
-
-  // m_quectel[MoDEL_CROP]->filterForMyfvA2PaddyClsResult(
-  //     sAlgRetRice.RGBMat, vBBox, DetBBox, sAlgRetRice, gParams.strAlgBrown,
-  //     sAlgRet);
-  //! A2分类后处理，塑料粒子：0-白，1-透明
-
   int label = -1;
-  if (gParams.sModelType.contains("Cls",
-                                  Qt::CaseSensitivity::CaseInsensitive)) {
-    label = m_quectel[MoDEL_CROP]->filterForMfvA3GetGenericClsResult(DetBBox);
-  } else if (gParams.sModelType.contains(
-                 "Det", Qt::CaseSensitivity::CaseInsensitive)) {
-    QVector<float> nSens;
-    QVector<int> nPropority;
-    for (int i = 0; i < ARITH_MAX; i++) {
-      nSens.push_back(gParams.sArith[0][i].fCons);
-      nPropority.push_back(gParams.sArith[0][i].nPriority);
+  if (!sAlgRetRice.bErroImg) {
+    m_quectel[MoDEL_CROP]->prepareImgData(img);
+    m_quectel[MoDEL_CROP]->doInference();
+
+    if (gParams.nModelOutputType[MoDEL_CROP] == MODEL_OUT_BOX)
+      m_quectel[MoDEL_CROP]->requestBoxResults(DetBBox);
+    else
+      m_quectel[MoDEL_CROP]->requestMatResults();
+
+    // m_quectel[MoDEL_CROP]->filterForMyfvA2PaddyClsResult(
+    //     sAlgRetRice.RGBMat, vBBox, DetBBox, sAlgRetRice, gParams.strAlgBrown,
+    //     sAlgRet);
+    //! A2分类后处理，塑料粒子：0-白，1-透明
+
+    if (gParams.sModelType.contains("Cls",
+                                    Qt::CaseSensitivity::CaseInsensitive)) {
+      label = m_quectel[MoDEL_CROP]->filterForMfvA3GetGenericClsResult(DetBBox);
+    } else if (gParams.sModelType.contains(
+                   "Det", Qt::CaseSensitivity::CaseInsensitive)) {
+      QVector<float> nSens;
+      QVector<int> nPropority;
+      for (int i = 0; i < ARITH_MAX; i++) {
+        nSens.push_back(gParams.sArith[0][i].fCons);
+        nPropority.push_back(gParams.sArith[0][i].nPriority);
+      }
+      // label =
+      // m_quectel[MoDEL_CROP]->filterForMfvA3GetGenericDetResult(DetBBox);
     }
-    // label =
-    // m_quectel[MoDEL_CROP]->filterForMfvA3GetGenericDetResult(DetBBox);
   }
 
   //! 检测
 
   sAlgRet.nLabel = label;
+  sAlgRet.bErroImg = sAlgRetRice.bErroImg;
   sAlgRet.nArea = sAlgRetRice.nEveryRiceBestArea; /*! 当前米粒最佳角度面积 */
   sAlgRet.fHight = sAlgRetRice.fEveryRiceThickness; /*! 当前米粒的厚度 */
   sAlgRet.fLength = sAlgRetRice.fEveryRiceLength;   /*! 当前米粒的长度 */

@@ -112,3 +112,19 @@
 > 此处用于记录代码之外的隐性业务约定（如上下位机协议字段格式），修改后所有新对话会自动生效：
 - **`config.json` 结构**：包含 `meta`、`labels`（键为 `"0"`, `"1"`, ...，值为 `{"chs": "...", "eng": "..."}`）、`ai` 等字段；读取工具已封装在 `MyFlow::getJsonValues`。
 - **`CMD_MODEL_LABELS` 发送格式**：旧版 `labels` 文件及新版 `config.json` 转换后均采用 **`中文/英文`** 格式，各标签按编号（`"0"`, `"1"`, `"2"`... 数值升序）以**空格**分隔，例如：`开口/kk 闭口/bk 杂质/zz`，通过 `_writeData(CMD_MODEL_LABELS, str.toLocal8Bit())` 发送给上位机。
+
+---
+
+## 7. 硬件拓扑与已知排查避坑点
+
+- **整机硬件拓扑**：`3 相机板 → 控制板 FPGA → 唯一 1 块 SG560D 核心板（USB 3.0 VID 0x04b4 / PID 0x00f1） + 1 块一体化屏上位机`。
+  - 实测 A2 分析仪主链路中，图像由 `MyUsbThread::_analyzeData()`（128×128）或 `_analyzeData_256()`（256×256）直接写入 `gBuffer.pDataUpload`（跳过 `MyBuffer`），`MyPredictThread` 核对三相机帧号 `isPicNumEqual()` 对齐后，通过 `Qt::BlockingQueuedConnection` 触发 `MyProcess::sltStartProcess()`。
+- **`0x6001`（`CMD_EJ_DATA`）粒号生成与重放定界**：
+  - `MyProcess::sltStartProcess()` 在单线程 `m_threadProcess` 中严格执行 `++gParams.nImgInter` 作为 `nPicId`（`1, 2, 3...` 单调 +1，仅在进程重启或收到 `CMD_CLEAR_DATA 0x410C` 时归零）；
+  - `_sendPicData()`（55 字节负载 + 16 字节包头尾 = 71 字节）发完即销毁局部变量，**不缓存历史结果包**。若上位机收到与历史包逐字节完全一致的突发重放包（如所有奇数号 `1, 3, 5...` 同秒重发），源头在**控制板 FPGA 的 USB→UDP 转发缓冲**，而非 SG560D 重复推理。
+- **杂粮 `_inferCrop()`（`MATERIAL_CROP = 14`）异常图约定**：
+  - 前处理 `preProcessMYFVA2`（`CP::KJY::findBestImg`）检出任一角度面积为 0 时置 `sAlgRetRice.bErroImg = true`；`_inferCrop()` 仅在 `!sAlgRetRice.bErroImg` 时推理，并将 `sAlgRet.bErroImg = sAlgRetRice.bErroImg` 写入结果包，防止残缺/空图被误判为有效好料。
+- **已知潜在风险与排查备忘**：
+  1. `MyUsbThread::_analyzeData()` 与 `calcLossAndRepair()`（`myusbthread.cpp`）：未按包头 `imgId (pData[12])` / `rowIdx (pData[15])` 对位拼包，且 8 位回绕写为 `if (m_nCorrect[index] > 255) m_nCorrect[index] -= 255;`（差 1，应为 `-= 256`）；开启 `READ_TRANSFER_NUM = 100` 异步 URB 时若跨 `255→0` 乱序可能提前冲刷半帧假图。
+  2. `MyAnalysis::_analysisOnOff()`（`myanalysis.cpp`）：收到 `CMD_IMAGE (0x0001)` `ON` 时未复位 `nImgInter / nImgRcv / nDisplayNum` 及 `resetQueue()`；`OFF` 时 `sigSetThreadRunStatus(false)` 被注释。
+  3. 离线排查日志路径：`/data/cnf/log.txt`（重启会记录 `APP on`）。
