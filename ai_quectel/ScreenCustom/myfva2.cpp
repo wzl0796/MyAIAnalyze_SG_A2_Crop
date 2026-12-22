@@ -6814,7 +6814,7 @@ Mat ScreenCustom::MyfvA2::RetainMaxConnectOpenCV(const Mat &src)
 //   double    : 0-100 综合发白程度（越大越白）；无效输入返回 NaN
 // 说明：纯函数，不修改入参，可反复调用。
 double ScreenCustom::MyfvA2::AnalyzeWhitening(const cv::Mat& rgbImage,
-                                              const cv::Mat& mask,
+                                              cv::Mat& mask,
                                               bool inputIsRgb)
 {
   // ==================== 默认参数（先单套，后续标定可改这里）====================

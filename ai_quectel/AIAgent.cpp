@@ -399,6 +399,6 @@ int AI_Agent::filterForMfvA3GetGenericClsResult(std::vector<BBox> &vecBoxes){
 // A3杂粮发白程度量化值
 double AI_Agent::getMyAnalyzeWhitening(const cv::Mat& rgbImage,
                                        cv::Mat& bwImg,
-                                       bool inputIsRgb = true){
+                                       bool inputIsRgb){
     return g_pScProcessor->myAnalyzeWhitening(rgbImage, bwImg, true);
 }

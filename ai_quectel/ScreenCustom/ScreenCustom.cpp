@@ -216,7 +216,7 @@ int ScreenCustomProcessor::filterForA3GetGenericClsResult(std::vector<BBox> &vec
 // A3杂粮发白程度量化值
 double ScreenCustomProcessor::myAnalyzeWhitening(const cv::Mat& rgbImage,
                                                  cv::Mat& bwImg,
-                                                 bool inputIsRgb = true){
+                                                 bool inputIsRgb){
     return ScreenCustom::MyfvA2::AnalyzeWhitening(rgbImage, bwImg, true);
 }
 
