@@ -6806,3 +6806,130 @@ Mat ScreenCustom::MyfvA2::RetainMaxConnectOpenCV(const Mat &src)
 
   return dst;
 }
+
+// 输入：
+//   rgbImage  : CV_8UC3，RGB 顺序（inputIsRgb=false 时按 BGR 解释，如 cv::imread 读入）
+//   bwImg     : CV_8UC1，物料区域掩膜，非 0 即物料（0/255 或 0/1 均可）
+// 输出：
+//   double    : 0-100 综合发白程度（越大越白）；无效输入返回 NaN
+// 说明：纯函数，不修改入参，可反复调用。
+double ScreenCustom::MyfvA2::AnalyzeWhitening(const cv::Mat& rgbImage,
+                                              const cv::Mat& mask,
+                                              bool inputIsRgb = true)
+{
+  // ==================== 默认参数（先单套，后续标定可改这里）====================
+  const double lRef = 35.0;        // OK 基准样件平均亮度 L*
+  const double lWhite = 95.0;      // 全白参考亮度 L*
+  const double cRef = 25.0;        // 彩度上限：C* >= cRef 视为不发白
+  const double tWhite = 0.35;      // 单像素判“发白”的阈值 w
+  const int erodePx = 2;           // 掩膜 3x3 腐蚀次数（内缩去边缘混色），0=关闭
+  const bool suppressSpecular = true;
+  const int specVMax = 250;        // V=max(R,G,B) >= 该值视为镜面高光
+  const double specFactor = 0.3;   // 高光像素发白强度打折系数
+  const double wMean = 0.50;       // 综合权重：整体平均泛白
+  const double wP95 = 0.20;        //           局部最重
+  const double wArea = 0.30;       //           发白面积占比
+
+  const double nanv = std::numeric_limits<double>::quiet_NaN();
+
+  // ==================== 输入校验 ====================
+  if (rgbImage.empty() || mask.empty() ||
+      rgbImage.type() != CV_8UC3 || mask.type() != CV_8UC1 ||
+      rgbImage.size() != mask.size()) {
+    return nanv;
+  }
+
+  // ==================== 颜色空间转换 ====================
+  cv::Mat rgb;
+  if (inputIsRgb) {
+    rgb = rgbImage;
+  } else {
+    cv::cvtColor(rgbImage, rgb, cv::COLOR_BGR2RGB);
+  }
+  cv::Mat lab;
+  cv::cvtColor(rgb, lab, cv::COLOR_RGB2Lab);  // 8U：L 0-255，a/b 以 128 为零点
+
+  // ==================== 物料区域掩膜 ====================
+  if (erodePx > 0) {
+    cv::Mat eroded;
+    cv::erode(mask, eroded, cv::getStructuringElement(cv::MORPH_RECT, cv::Size(3, 3)),
+              cv::Point(-1, -1), erodePx);
+    if (cv::countNonZero(eroded) > 0) {
+      mask = eroded;  // 物料太小腐蚀为空时退回原始掩膜
+    }
+  }
+  const int maskPixels = cv::countNonZero(mask);
+  if (maskPixels <= 0) {
+    return nanv;
+  }
+
+  // ==================== 逐像素发白强度 w ∈ [0,1] ====================
+  // w = sL * sC
+  //   sL = clip((L* - lRef) / (lWhite - lRef), 0, 1)   相对基准的提亮程度
+  //   sC = clip(1 - C* / cRef, 0, 1)                   彩度越低越接近消色（白）
+  std::vector<float> ws;
+  ws.reserve(static_cast<size_t>(maskPixels));
+
+  const double invL = 1.0 / (lWhite - lRef);
+  const double invC = 1.0 / cRef;
+  const int rows = rgbImage.rows;
+  const int cols = rgbImage.cols;
+
+  for (int y = 0; y < rows; ++y) {
+    const uchar* pl = lab.ptr<uchar>(y);
+    const uchar* pr = rgb.ptr<uchar>(y);
+    const uchar* pm = mask.ptr<uchar>(y);
+    for (int x = 0; x < cols; ++x) {
+      if (pm[x] == 0) {
+        continue;
+      }
+      const int i3 = x * 3;
+      const double L = pl[i3] * (100.0 / 255.0);
+      const double a = static_cast<double>(pl[i3 + 1]) - 128.0;
+      const double b = static_cast<double>(pl[i3 + 2]) - 128.0;
+      const double C = std::sqrt(a * a + b * b);
+
+      const double sL = std::clamp((L - lRef) * invL, 0.0, 1.0);
+      const double sC = std::clamp(1.0 - C * invC, 0.0, 1.0);
+      double w = sL * sC;
+
+      if (suppressSpecular) {
+        const int v = std::max({pr[i3], pr[i3 + 1], pr[i3 + 2]});
+        if (v >= specVMax) {
+          w *= specFactor;
+        }
+      }
+      ws.push_back(static_cast<float>(w));
+    }
+  }
+
+  // ==================== 掩膜内统计并合成 score ====================
+  const size_t n = ws.size();
+
+  double sum = 0.0;
+  size_t above = 0;
+  for (float w : ws) {
+    sum += w;
+    if (w > tWhite) {
+      ++above;
+    }
+  }
+  const double mean = sum / static_cast<double>(n);                         // 平均发白强度
+  const double areaRatio = static_cast<double>(above) / static_cast<double>(n);  // 发白面积占比
+
+  // p95：第 ceil(0.95*n) 个值（1-based），nth_element 线性时间求取
+  size_t k = static_cast<size_t>(std::ceil(0.95 * static_cast<double>(n)));
+  k = (k == 0) ? 0 : k - 1;
+  if (k >= n) {
+    k = n - 1;
+  }
+  std::nth_element(ws.begin(), ws.begin() + static_cast<std::ptrdiff_t>(k), ws.end());
+  const double p95 = ws[k];                                                 // 局部最重发白
+
+  // 综合评分（权重归一化后映射到 0-100）
+  const double wsum = wMean + wP95 + wArea;
+  const double blend = (wsum > 0.0)
+                           ? (wMean * mean + wP95 * p95 + wArea * areaRatio) / wsum
+                           : mean;
+  return 100.0 * std::clamp(blend, 0.0, 1.0);
+}

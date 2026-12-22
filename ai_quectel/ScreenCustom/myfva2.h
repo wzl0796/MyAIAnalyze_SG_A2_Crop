@@ -542,5 +542,13 @@ namespace ScreenCustom {
         // 示例：使用 OpenCV 内置函数保留最大连通域（替代你的 RetainMaxConnect）
         Mat RetainMaxConnectOpenCV(const Mat& src);
 
+        // 输入：
+        //   rgbImage  : CV_8UC3，RGB 顺序（inputIsRgb=false 时按 BGR 解释，如 cv::imread 读入）
+        //   bwImg     : CV_8UC1，物料区域掩膜，非 0 即物料（0/255 或 0/1 均可）
+        // 输出：
+        //   double    : 0-100 综合发白程度（越大越白）；无效输入返回 NaN
+        // 说明：纯函数，不修改入参，可反复调用。
+        double AnalyzeWhitening(const cv::Mat& rgbImage, const cv::Mat& bwImg,
+                                bool inputIsRgb = true);
     }
 }

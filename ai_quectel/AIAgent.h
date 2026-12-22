@@ -180,6 +180,10 @@ public:
     // 通用分类模型接口
     int filterForMfvA3GetGenericClsResult(std::vector<BBox> &vecBoxes);
 
+    // A3杂粮发白程度量化值
+    double getMyAnalyzeWhitening(const cv::Mat& rgbImage, const cv::Mat& bwImg,
+                                 bool inputIsRgb = true);
+
 private:
     std::unordered_map<std::string, std::vector<std::string>> m_mapConfig; // 存储配置文件键值对信息
     std::string m_sModelPath; // 存储模型路径

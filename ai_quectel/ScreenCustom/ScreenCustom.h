@@ -74,6 +74,10 @@ public:
     // 通用分类模型接口
     int filterForA3GetGenericClsResult(std::vector<BBox> &vecBoxes);
 
+    // A3杂粮发白程度量化值
+    double myAnalyzeWhitening(const cv::Mat& rgbImage, const cv::Mat& bwImg,
+                              bool inputIsRgb = true);
+
 private: // func
     bool isFpgaBad(BBox& box, int8_t mask);
 

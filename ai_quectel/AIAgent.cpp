@@ -395,3 +395,10 @@ float AI_Agent::MyClsHTGray(cv::Mat RGB_img, structAlgRetRice &sAlgRetRice, doub
 int AI_Agent::filterForMfvA3GetGenericClsResult(std::vector<BBox> &vecBoxes){
     return g_pScProcessor->filterForA3GetGenericClsResult(vecBoxes);
 }
+
+// A3杂粮发白程度量化值
+double AI_Agent::getMyAnalyzeWhitening(const cv::Mat& rgbImage,
+                                       const cv::Mat& bwImg,
+                                       bool inputIsRgb = true){
+    return g_pScProcessor->myAnalyzeWhitening(rgbImage, bwImg, true);
+}
