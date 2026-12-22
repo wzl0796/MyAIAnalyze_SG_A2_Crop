@@ -368,6 +368,8 @@ struct structAlgRet {
     white_area = 0;
     fWhiteRate = 0.0;
     fGreenNess = 0.0;
+
+    fWhitening = 0.0;
   }
 
   int nLabel;             /*! 标签 */
@@ -450,6 +452,8 @@ struct structAlgRet {
 
   /*! 分级信息（识别区域面积、识别区域长度、深浅划分、颜色划分） */
   double fYellowDegree; /*! 当前黄粒米的黄度值 */
+
+  double fWhitening;
 };
 
 /*!

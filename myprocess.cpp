@@ -891,7 +891,7 @@ void MyProcess::_inferCrop(int nPicId, Mat &img, Mat &infra_img)
                                     Qt::CaseSensitivity::CaseInsensitive)) {
       label = m_quectel[MoDEL_CROP]->filterForMfvA3GetGenericClsResult(DetBBox);
     } else if (gParams.sModelType.contains(
-                   "Det", Qt::CaseSensitivity::CaseInsensitive)) {
+                   "Det", Qt::CaseSensitivity::CaseInsensitive)) {//! 检测
       QVector<float> nSens;
       QVector<int> nPropority;
       for (int i = 0; i < ARITH_MAX; i++) {
@@ -903,7 +903,10 @@ void MyProcess::_inferCrop(int nPicId, Mat &img, Mat &infra_img)
     }
   }
 
-  //! 检测
+  //! 获取物料发白程度
+  double fWhiteningval = 0.0;
+  fWhiteningval = m_quectel[MoDEL_CROP]->getMyAnalyzeWhitening(img, sAlgRetRice.bwMat, true);
+  
 
   sAlgRet.nLabel = label;
   sAlgRet.bErroImg = sAlgRetRice.bErroImg;
@@ -911,6 +914,7 @@ void MyProcess::_inferCrop(int nPicId, Mat &img, Mat &infra_img)
   sAlgRet.fHight = sAlgRetRice.fEveryRiceThickness; /*! 当前米粒的厚度 */
   sAlgRet.fLength = sAlgRetRice.fEveryRiceLength;   /*! 当前米粒的长度 */
   sAlgRet.fWidth = sAlgRetRice.fEveryRiceWidth;     /*! 当前米粒的宽度 */
+  sAlgRet.fWhitening = fWhiteningval;               /*! 当前物料发白程度 */
 
   //! 发送识别信息
   _sendPicData(nPicId, sAlgRet);
@@ -1386,7 +1390,7 @@ void MyProcess::_sendPicData(int nPicId, structAlgRet &strAlgRet)
   }
 
   QByteArray data;
-  data.resize(55);
+  data.resize(57);
   data.fill(0);
 
   data[0] = nPicId / 256; //! 命令序号
@@ -1450,6 +1454,8 @@ void MyProcess::_sendPicData(int nPicId, structAlgRet &strAlgRet)
   data[52] = (int)(strAlgRet.fRedNess * 10000) % 256;
   data[53] = (int)(strAlgRet.fGreenNess * 10000) / 256;
   data[54] = (int)(strAlgRet.fGreenNess * 10000) % 256;
+  data[55] = (int)(strAlgRet.fWhitening * 100) / 256;
+  data[56] = (int)(strAlgRet.fWhitening * 100) % 256;
 
   bool bBufferFull = false;
   int diff = qAbs(gParams.nImgNum - nPicId);
