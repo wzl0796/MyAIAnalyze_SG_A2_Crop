@@ -6815,7 +6815,7 @@ Mat ScreenCustom::MyfvA2::RetainMaxConnectOpenCV(const Mat &src)
 // 说明：纯函数，不修改入参，可反复调用。
 double ScreenCustom::MyfvA2::AnalyzeWhitening(const cv::Mat& rgbImage,
                                               const cv::Mat& mask,
-                                              bool inputIsRgb = true)
+                                              bool inputIsRgb)
 {
   // ==================== 默认参数（先单套，后续标定可改这里）====================
   const double lRef = 35.0;        // OK 基准样件平均亮度 L*
@@ -6889,8 +6889,8 @@ double ScreenCustom::MyfvA2::AnalyzeWhitening(const cv::Mat& rgbImage,
       const double b = static_cast<double>(pl[i3 + 2]) - 128.0;
       const double C = std::sqrt(a * a + b * b);
 
-      const double sL = std::clamp((L - lRef) * invL, 0.0, 1.0);
-      const double sC = std::clamp(1.0 - C * invC, 0.0, 1.0);
+      const double sL = std::max(0.0, std::min((L - lRef) * invL, 1.0));
+      const double sC = std::max(0.0, std::min(1.0 - C * invC, 1.0));
       double w = sL * sC;
 
       if (suppressSpecular) {
@@ -6931,5 +6931,5 @@ double ScreenCustom::MyfvA2::AnalyzeWhitening(const cv::Mat& rgbImage,
   const double blend = (wsum > 0.0)
                            ? (wMean * mean + wP95 * p95 + wArea * areaRatio) / wsum
                            : mean;
-  return 100.0 * std::clamp(blend, 0.0, 1.0);
+  return 100.0 * std::max(0.0, std::min(blend, 1.0));
 }

@@ -548,7 +548,7 @@ namespace ScreenCustom {
         // 输出：
         //   double    : 0-100 综合发白程度（越大越白）；无效输入返回 NaN
         // 说明：纯函数，不修改入参，可反复调用。
-        double AnalyzeWhitening(const cv::Mat& rgbImage, const cv::Mat& bwImg,
+        double AnalyzeWhitening(const cv::Mat& rgbImage, cv::Mat& bwImg,
                                 bool inputIsRgb = true);
     }
 }

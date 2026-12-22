@@ -75,7 +75,7 @@ public:
     int filterForA3GetGenericClsResult(std::vector<BBox> &vecBoxes);
 
     // A3杂粮发白程度量化值
-    double myAnalyzeWhitening(const cv::Mat& rgbImage, const cv::Mat& bwImg,
+    double myAnalyzeWhitening(const cv::Mat& rgbImage,  cv::Mat& bwImg,
                               bool inputIsRgb = true);
 
 private: // func
