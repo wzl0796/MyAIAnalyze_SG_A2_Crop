@@ -6814,28 +6814,39 @@ Mat ScreenCustom::MyfvA2::RetainMaxConnectOpenCV(const Mat &src)
 //   double    : 0-100 综合发白程度（越大越白）；无效输入返回 NaN
 // 说明：纯函数，不修改入参，可反复调用。
 double ScreenCustom::MyfvA2::AnalyzeWhitening(const cv::Mat& rgbImage,
-                                              cv::Mat& mask,
+                                              cv::Mat& bwImg,
                                               bool inputIsRgb)
 {
-  // ==================== 默认参数（先单套，后续标定可改这里）====================
-  const double lRef = 35.0;        // OK 基准样件平均亮度 L*
+ // ==================== 默认参数（以 101 黑色料为 OK 基准标定）====================
+  // 实测认识：发白路径是 黑(101) -> 棕(2/3/4) -> 白(1)，
+  //   101: L*≈5,   C*≈9;  棕色: L*≈30, C*≈22~45;  白色: L*≈100, C*≈0
+  // 中间发白态（棕）彩度反而升高且保留色相，所以不能用“必须褪色”的乘法项，
+  // 发白程度应以相对 OK 基准的提亮为主，彩度只作高彩度护栏。
+  const double lRef = 5.0;         // OK 基准（101 黑色料）L*（实测 4.7~5.1）
   const double lWhite = 95.0;      // 全白参考亮度 L*
-  const double cRef = 25.0;        // 彩度上限：C* >= cRef 视为不发白
+  const double cFree = 50.0;       // 彩度护栏起点：C* <= cFree 不扣分（棕色实测 C* 22~45）
+  const double cCut = 80.0;        // C* >= cCut 视为强色/背景（蓝底 C*≈130），发白权重=0
   const double tWhite = 0.35;      // 单像素判“发白”的阈值 w
   const int erodePx = 2;           // 掩膜 3x3 腐蚀次数（内缩去边缘混色），0=关闭
-  const bool suppressSpecular = true;
-  const int specVMax = 250;        // V=max(R,G,B) >= 该值视为镜面高光
+  // 发白严重时材料本身 RGB 就已饱和，饱和像素恰恰是“最白”的，不能再当镜面高光打折；
+  // 因此默认关闭。仅当确认存在局部反光点（而材料不发白）时再打开并调高 specVMax。
+  const bool suppressSpecular = false;
+  const int specVMax = 253;        // V=max(R,G,B) >= 该值视为镜面高光（仅开启时生效）
   const double specFactor = 0.3;   // 高光像素发白强度打折系数
   const double wMean = 0.50;       // 综合权重：整体平均泛白
   const double wP95 = 0.20;        //           局部最重
   const double wArea = 0.30;       //           发白面积占比
 
   const double nanv = std::numeric_limits<double>::quiet_NaN();
+  // C++11 无 std::clamp，用 lambda 实现把值限制到 [0, 1]
+  const auto clamp01 = [](double v) -> double {
+    return (v < 0.0) ? 0.0 : ((v > 1.0) ? 1.0 : v);
+  };
 
   // ==================== 输入校验 ====================
-  if (rgbImage.empty() || mask.empty() ||
-      rgbImage.type() != CV_8UC3 || mask.type() != CV_8UC1 ||
-      rgbImage.size() != mask.size()) {
+  if (rgbImage.empty() || bwImg.empty() ||
+      rgbImage.type() != CV_8UC3 || bwImg.type() != CV_8UC1 ||
+      rgbImage.size() != bwImg.size()) {
     return nanv;
   }
 
@@ -6850,6 +6861,8 @@ double ScreenCustom::MyfvA2::AnalyzeWhitening(const cv::Mat& rgbImage,
   cv::cvtColor(rgb, lab, cv::COLOR_RGB2Lab);  // 8U：L 0-255，a/b 以 128 为零点
 
   // ==================== 物料区域掩膜 ====================
+  cv::Mat mask;
+  cv::threshold(bwImg, mask, 0, 255, cv::THRESH_BINARY);
   if (erodePx > 0) {
     cv::Mat eroded;
     cv::erode(mask, eroded, cv::getStructuringElement(cv::MORPH_RECT, cv::Size(3, 3)),
@@ -6865,13 +6878,13 @@ double ScreenCustom::MyfvA2::AnalyzeWhitening(const cv::Mat& rgbImage,
 
   // ==================== 逐像素发白强度 w ∈ [0,1] ====================
   // w = sL * sC
-  //   sL = clip((L* - lRef) / (lWhite - lRef), 0, 1)   相对基准的提亮程度
-  //   sC = clip(1 - C* / cRef, 0, 1)                   彩度越低越接近消色（白）
+  //   sL = clip((L* - lRef) / (lWhite - lRef), 0, 1)   相对 OK 基准的提亮程度
+  //   sC = 高彩度护栏：C* <= cFree 时=1；C* >= cCut 时=0（只挡背景蓝/强色，不惩罚棕色中间态）
   std::vector<float> ws;
   ws.reserve(static_cast<size_t>(maskPixels));
 
   const double invL = 1.0 / (lWhite - lRef);
-  const double invC = 1.0 / cRef;
+  const double invCut = 1.0 / (cCut - cFree);
   const int rows = rgbImage.rows;
   const int cols = rgbImage.cols;
 
@@ -6889,12 +6902,18 @@ double ScreenCustom::MyfvA2::AnalyzeWhitening(const cv::Mat& rgbImage,
       const double b = static_cast<double>(pl[i3 + 2]) - 128.0;
       const double C = std::sqrt(a * a + b * b);
 
-      const double sL = std::max(0.0, std::min((L - lRef) * invL, 1.0));
-      const double sC = std::max(0.0, std::min(1.0 - C * invC, 1.0));
+      const double sL = clamp01((L - lRef) * invL);
+      const double sC = (C <= cFree) ? 1.0 : clamp01((cCut - C) * invCut);
       double w = sL * sC;
 
       if (suppressSpecular) {
-        const int v = std::max({pr[i3], pr[i3 + 1], pr[i3 + 2]});
+        int v = pr[i3];
+        if (pr[i3 + 1] > v) {
+          v = pr[i3 + 1];
+        }
+        if (pr[i3 + 2] > v) {
+          v = pr[i3 + 2];
+        }
         if (v >= specVMax) {
           w *= specFactor;
         }
@@ -6931,5 +6950,5 @@ double ScreenCustom::MyfvA2::AnalyzeWhitening(const cv::Mat& rgbImage,
   const double blend = (wsum > 0.0)
                            ? (wMean * mean + wP95 * p95 + wArea * areaRatio) / wsum
                            : mean;
-  return 100.0 * std::max(0.0, std::min(blend, 1.0));
+  return 100.0 * clamp01(blend);
 }
